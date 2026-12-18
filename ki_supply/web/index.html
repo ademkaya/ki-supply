@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ki-supply</title>
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--line:#e1e4e9;--text:#1b1f27;--mute:#6b7280;--accent:#0b62c4;--soft:#e8f1fc;--ok:#17803d;--bad:#c0362c;--warn:#fff6db;--paper:#fffef9}
+[data-theme=dark]{--bg:#14171d;--panel:#1c2028;--line:#2d333e;--text:#e7e9ee;--mute:#98a1b0;--accent:#4c9bf0;--soft:#1f3149;--ok:#4cc27a;--bad:#ff7b6e;--warn:#3d3418;--paper:#232833}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;gap:12px;align-items:center;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+header b{font-size:15px}
+.note{background:var(--warn);padding:2px 8px;border-radius:4px;font-size:12px}
+.spacer{flex:1}
+button,input,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+main{flex:1;display:grid;grid-template-columns:var(--a,230px) 6px minmax(420px,1fr) 6px var(--c,430px);padding:10px;min-height:0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;min-width:0;min-height:0}
+.split{cursor:col-resize;border-radius:3px}.split:hover{background:var(--accent)}
+h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
+#tree li{list-style:none;padding:5px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tree li:hover{background:var(--soft)}#tree li{display:flex;align-items:center;gap:4px}#tree .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#tree .del{visibility:hidden;flex:none;border:0;background:none;padding:0 4px;line-height:1.2;color:var(--mute);cursor:pointer}#tree li:hover .del{visibility:visible}#tree .del:hover{color:#c0182b}#tree li.sel{background:var(--soft);color:var(--accent);font-weight:600}
+#filter{width:100%;margin-bottom:8px}
+.search{display:flex;gap:6px;margin-bottom:12px}.search input{flex:1;min-width:0}
+.head{display:flex;gap:12px;margin-bottom:12px}
+.fields{flex:1;display:grid;grid-template-columns:92px 1fr;gap:6px 8px;align-items:center;min-width:0}
+.fields label{color:var(--mute)}.fields input{width:100%}
+.photo{width:120px;height:120px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;background:var(--paper);flex:none}
+table{width:100%;border-collapse:collapse;margin-bottom:12px}
+th{font-size:11px;color:var(--mute);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);font-weight:600}
+td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.low{background:var(--warn)}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.badge.ok::before{content:"✓ ";color:var(--ok);font-weight:700}.badge.no::before{content:"✕ ";color:var(--bad);font-weight:700}
+pre{font:12px/1.5 Consolas,monospace;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;height:190px;overflow:auto;white-space:pre-wrap;margin-bottom:12px}
+.draw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.draw svg{width:100%;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:#fff}
+.target{display:grid;gap:6px}.target .path{color:var(--mute);font:12px Consolas,monospace}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+footer{display:flex;gap:8px;align-items:center;padding:8px 14px;background:var(--panel);border-top:1px solid var(--line)}
+footer input{flex:1}
+#bar{display:flex;align-items:center}
+#status{padding:4px 14px;color:var(--mute);font-size:12px}
+#info{height:220px}
+#infobox{margin-bottom:12px}#infobox summary{cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute,#6b7280);margin:8px 0}#infobox pre{margin-bottom:0}
+.path{overflow-wrap:anywhere}.target,.draw{min-width:0;grid-template-columns:minmax(0,1fr)}.draw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+button:disabled{opacity:.45;cursor:default}
+button.busy{opacity:.65;cursor:progress}
+button.busy::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+body[data-local] .target label,body[data-local] .path{color:#c2410c}
+.target select{max-width:100%}
+.sheet{display:flex;gap:6px;align-items:center}.sheet input{flex:1}.sheet a{text-decoration:none;font-size:17px}
+.breaks{white-space:normal;font-size:12px}.breaks summary{cursor:pointer}
+.live{display:flex;gap:10px;align-items:center;margin-bottom:12px;color:var(--mute)}
+.prefs{display:grid;grid-template-columns:170px 1fr;gap:6px 10px;align-items:center;margin-bottom:12px;max-height:60vh;overflow:auto}
+.prefs input[type=checkbox]{justify-self:start}
+#bom{width:min(900px,92vw)}
+#drop{border:2px dashed var(--mute);border-radius:10px;padding:26px;text-align:center;cursor:pointer}
+#drop small{display:block;color:var(--mute);margin-top:4px}#drop.over{border-color:#4f46e5;background:rgba(79,70,229,.1)}
+.pathrow{display:flex;gap:8px;margin-top:8px}.pathrow input{flex:1}.hint{color:var(--mute);font-size:12px}
+#bomtable{max-height:40vh;overflow:auto;margin-bottom:10px}
+#bombusy{display:flex;gap:10px;align-items:center;margin-top:8px}#bombusy[hidden]{display:none}#bombar{flex:1;height:14px;accent-color:#4f46e5}
+.spin{width:18px;height:18px;border:3px solid rgba(79,70,229,.25);border-top-color:#4f46e5;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#live.busy::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+body.working,body.working *{cursor:wait!important}
+body.locked #tree{pointer-events:none;opacity:.55}
+tr.flash td{animation:flash 1.2s ease-out}@keyframes flash{from{background:rgba(250,204,21,.65)}}
+#bomtable .g-maker{--c:rgba(147,197,253,.22)}#bomtable .g-sup1{--c:rgba(134,239,172,.22)}
+#bomtable .g-sup2{--c:rgba(216,180,254,.24)}#bomtable .g-sup3{--c:rgba(253,186,116,.24)}
+#bomtable .g-mouser{--c:rgba(191,219,254,.34)}#bomtable .g-digikey,#bomtable .g-digi{--c:rgba(254,202,202,.34)}
+#bomtable .g-farnell{--c:rgba(254,215,170,.36)}#bomtable .g-lcsc{--c:rgba(187,247,208,.36)}#bomtable .g-tme{--c:rgba(233,213,255,.36)}
+#bomtable{position:relative}#bomtable td{background:var(--c,transparent)}#bomtable th{position:sticky;top:0;background:linear-gradient(var(--c,transparent),var(--c,transparent)) var(--panel)}
+#bomtable table.fixed td,#bomtable table.fixed th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grip{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;touch-action:none;border-right:2px solid rgba(100,116,139,.35)}
+#pick{width:min(900px,92vw)}#picklist{max-height:52vh;overflow:auto;margin-bottom:10px}
+#picklist tr:not(:first-child){cursor:pointer}#picklist tr:not(:first-child):hover,#picklist tr:focus{background:rgba(79,70,229,.12)}
+#pickwhy{color:var(--mute);font-size:12px}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ops fieldset{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:6px 8px 8px;border:1px solid var(--line);border-radius:8px}.ops legend{font-size:11px;color:var(--mute);padding:0 4px;text-transform:uppercase;letter-spacing:.04em}.ops[hidden]{display:none}.ops button{font-size:12px;padding:4px 8px}.danger{color:var(--bad)}
+#report{width:min(800px,92vw)}#repbody{white-space:pre-wrap;max-height:55vh;overflow:auto}
+#live.accent{background:#0f9d8a;border-color:#0f9d8a;color:#fff;font-weight:600;padding:9px 16px}
+#live.accent:hover:not(:disabled){filter:brightness(1.08)}
+.stack{display:flex;flex-direction:column;gap:4px}.order{margin:0;padding-left:20px}.order li span{display:inline-block;width:80px}.order button{padding:0 7px;margin-left:3px;font-size:11px}
+.cancel{margin:2px 0 2px 8px;padding:1px 8px;color:#c0392b;border-color:#c0392b;font-weight:600}
+.upd,.upd td,.upd input{background:var(--warn) !important}
+#dirs{width:min(640px,92vw)}#dirlist{display:flex;flex-direction:column;gap:2px;max-height:55vh;overflow:auto}#dirlist button{text-align:left}#dirlist span{padding:2px 10px;color:var(--mute)}
+#fpdlg{width:98vw;max-width:1600px;height:95vh;max-height:95vh;padding:10px 12px}.fpwin{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;height:100%}
+.fpwin aside{display:flex;flex-direction:column;gap:6px;min-height:0}.fpfind{display:flex;gap:6px;align-items:center}.fpfind input{flex:1;min-width:0}
+#fpnames{flex:1;margin:0;padding:0;list-style:none;overflow:auto;border:1px solid var(--line);border-radius:4px}#fpnames li{padding:2px 8px;cursor:pointer}#fpnames li.bad{font-weight:700}#fpnames li.sel{background:var(--accent);color:#fff}
+.fpmain{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}.fphead,.fphead span{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.fphead b{margin-right:8px}
+.badge{color:#fff;font-size:11px;padding:1px 6px;border-radius:2px;background:#2e7d32}.badge.agir{background:#c62828}.badge.uyari{background:#e07b00}.badge.bilgi{background:#2f6db5}
+.fpviews{flex:1 0 340px;height:340px;display:grid;grid-template-columns:1fr 1fr 150px;grid-template-rows:minmax(0,1fr);gap:8px}.fpviews figure{margin:0;display:flex;flex-direction:column;min-height:0}.fpviews figcaption{display:flex;gap:6px;align-items:center;min-height:20px}.fpviews figcaption small{margin-left:auto;color:var(--mute);font-size:11px}
+.fpviews svg{flex:1 1 0;min-height:0;height:0;width:100%;background:#fff;border:1px solid #bbb;touch-action:none}
+.fplegend{display:flex;flex-direction:column;gap:3px;font-size:12px}.fplegend label{display:flex;gap:4px;align-items:center}.fplegend i{width:13px;height:13px;flex:none}
+.fprow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0}.fpmain fieldset{border:1px solid var(--line);border-radius:4px;margin:0;padding:3px 10px 6px}.fpmain legend{font-size:12px;color:var(--mute)}
+.fpmain button{padding:3px 10px}.fpmain input[type=number]{width:70px}#fpflags{display:grid;grid-template-columns:repeat(3,max-content);gap:2px 16px}#fpmsg{margin:0;min-height:18px}.fpbuttons{display:flex;gap:6px}.fpbuttons .spacer{flex:1}
+#search{flex-wrap:wrap}#search #q{flex:1 1 180px;min-width:180px;width:auto}#search #mode{flex:0 0 auto;width:auto}
+#fpdlg,#fpmarkdlg{user-select:none}#fpdlg input{user-select:text}.fpviews svg:focus{outline:none}.prefs[hidden]{display:none}.linklike{display:block;border:0;background:none;padding:0;margin:-6px 0 10px;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:12px}.linklike[hidden]{display:none}.group{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:0 0 6px;min-width:0}.group legend{font-weight:600;padding:0 6px}.group .wide,.prefs>.group{grid-column:1/-1}.group .prefs{max-height:none;overflow:visible;margin:0}.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none}.tabs button[aria-selected=true]{border-bottom-color:var(--accent);font-weight:600}.right{display:flex;flex-direction:row;gap:8px;justify-content:flex-end;align-items:stretch}#model{background:#0f9d8a;border-color:#0f9d8a;color:#fff;font-weight:600}#model:hover:not(:disabled){filter:brightness(1.08)}#model:disabled{opacity:.45}#model[hidden]{display:none}.prefs .wide{grid-column:1/-1}.prefs summary{cursor:pointer;font-weight:600;padding:6px 0}#dirnew[hidden]{display:none}#dirnew input{flex:1}#actions{display:flex;margin-bottom:4px}#actions .live{margin:0}#dist input.cell{width:100%;min-width:0;border-color:transparent;background:transparent;padding:3px 6px}#dist input.cell:hover,#dist input.cell:focus{border-color:var(--line);background:var(--panel)}#dist input.cell.changed{background:var(--warn)}.addline[hidden]{display:none}td.end{width:1%;padding:2px 0 2px 6px}td.end button.cross{border-color:transparent;background:none;color:var(--mute);padding:2px 8px}td.end button.cross:hover{color:var(--bad);border-color:var(--line)}#dist input.cell{margin-left:-7px}#dist input.cell.new{border-color:var(--line);margin-left:0}.addline{width:100%;flex-basis:100%;display:flex;align-items:center;gap:0;border:0;background:none;padding:2px 0}.addline::before,.addline::after{content:"";flex:1;height:1px;background:var(--line)}.addline .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--mute);font-size:12px;font-weight:600;transition:color .15s,border-color .15s,background .15s}.addline:hover::before,.addline:hover::after,.addline:focus-visible::before,.addline:focus-visible::after{background:var(--accent)}.addline:hover .pill,.addline:focus-visible .pill{color:var(--accent);border-color:var(--accent);background:var(--soft)}#editcount{margin-left:auto}button.cross{color:var(--bad);padding:4px 10px}#fields [hidden]{display:none}#fields input.changed{background:var(--warn)}.icon{padding:5px 7px;line-height:0}.sun{display:none}[data-theme=dark] .sun{display:inline}[data-theme=dark] .moon{display:none}.tools{margin-top:24px;align-self:stretch}.tools fieldset{flex:1;min-width:0;flex-direction:column;align-items:stretch}#fpmarklayers{display:grid;gap:4px}#fpmarkdlg p{margin:6px 0}
+dialog{margin:auto;border:1px solid var(--line);border-radius:10px;padding:16px;width:min(640px,92vw);background:var(--panel);color:var(--text)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog pre{height:auto;max-height:50vh}dialog .row{display:flex;gap:8px;justify-content:flex-end}
+.photo img{max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+<header><b>ki-supply</b><span class="spacer"></span><button id="settings" class="icon" title="Ayarlar" aria-label="Ayarlar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="6.5"/></svg></button><button id="theme" class="icon" title="Koyu tema" aria-label="Koyu tema"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></g></svg></button></header>
+<main>
+  <section><h3 id="libname">Kütüphane</h3><input id="filter" placeholder="Listede süz…">
+    <div class="ops"><fieldset><legend>Kütüphane</legend><button type="button" data-lib="validate">Denetle</button><button type="button" data-lib="backups">Yedekten geri yükle</button></fieldset><fieldset><legend>Toplu güncelleme</legend><button type="button" data-lib="updateall">Eksik bilgileri tamamla</button></fieldset></div><ul id="tree"></ul></section>
+  <div class="split" data-var="--a" data-dir="1"></div>
+  <section>
+    <form class="search" id="search"><input id="q" placeholder="Parça no / arama"><select id="mode" title="Arama yeri"></select><button class="primary" id="go">Ara</button><button type="button" id="clear">Temizle</button></form>
+    <button type="button" id="aslist" class="linklike" hidden>Benzer ürünleri listele</button>
+    <div class="head"><div class="fields" id="fields"></div><div class="photo" id="photo"></div></div>
+    
+    <button type="button" id="editadd" class="addline" hidden ><span class="pill"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.8"/><path d="M8 5v6M5 8h6"/></svg><span>Alan ekle</span></span></button>
+    <h3>Dağıtıcılar</h3>
+    <table><thead><tr><th>Dağıtıcı</th><th>Sipariş no</th><th>Üretici no</th><th>Üretici</th><th class="num">Stok</th><th>Fiyat kademeleri</th><th></th></tr></thead><tbody id="dist"></tbody></table>
+    <button type="button" id="distadd" class="addline" hidden ><span class="pill"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.8"/><path d="M8 5v6M5 8h6"/></svg><span>Dağıtıcı ekle</span></span></button>
+    <div id="actions"><div class="live"><button id="live" class="accent" disabled>Stok, fiyat ve muadilleri güncelle</button></div></div>
+    <section id="state"><h3>Parça durumu</h3><p id="at"></p><table id="life"></table><div id="alts"></div></section>
+  </section>
+  <div class="split" data-var="--c" data-dir="-1"></div>
+  <section>
+    <details id="infobox"><summary>Stok ve teknik bilgi</summary><pre id="info"></pre></details>
+    <h3>Sembol / Footprint</h3>
+    <div class="draw"><svg id="sym"></svg><svg id="fp"></svg></div>
+    <div class="target"><label>Hedef <select id="target"></select></label><div class="path" id="path"></div>
+      <div class="right"><span id="editcount" class="hint"></span><button type="button" id="editundo" disabled>Geri al</button><button id="model" type="button" hidden disabled>Model indir</button><button class="primary" id="save" disabled>Kaydet</button></div></div>
+    <div class="ops tools"><fieldset><legend>Araçlar</legend><button id="bombtn">BOM stok taraması</button><button id="review">Footprint inceleme</button><button id="version">Güncelleme denetimi</button></fieldset></div>
+  </section>
+</main>
+<div id="bar"><div id="status">Hazır.</div></div>
+<dialog id="bom">
+<h3>BOM stok taraması</h3>
+<div id="drop" tabindex="0">BOM dosyasını buraya sürükleyip bırak<small>ya da tıklayıp seç · .xlsx, .xlsm, .csv, .txt</small></div>
+<input type="file" id="bomfile" accept=".xlsx,.xlsm,.csv,.txt" hidden>
+<div class="pathrow"><input id="bompath" placeholder="ya da dosya yolunu yaz (C:\…\kart.xlsx)"><button type="button" id="bomopen">Aç</button></div>
+<p class="hint">Özgün dosya değişmez, stoklar <b>ad_stock</b> kopyasına yazılır: yol yazdıysan dosyanın yanına, sürükleyip bıraktıysan buradan indirirsin.</p>
+<div id="bomcols" hidden><p id="bomname"></p>
+<label>Üretici no sütunu <select id="bommpn"></select></label> <label>Digi-Key no sütunu <select id="bomdk"></select></label>
+<button type="button" class="primary" id="bomgo">Tara</button> <button type="button" id="bomstop" hidden>Durdur</button>
+<button type="button" id="bomdl" hidden>Sonucu indir</button>
+<button type="button" id="bomlib">Bu BOM'dan kütüphane oluştur</button></div>
+<div id="bombusy" hidden><span class="spin"></span><progress id="bombar"></progress></div><p id="bommsg"></p><div id="bomtable"></div>
+<div class="row"><button type="button" id="bomclose">Kapat</button></div></dialog>
+<dialog id="opdlg"><form id="opform"><h3 id="optitle"></h3><div id="opbody" class="prefs"></div>
+<div class="row"><button type="button" id="opclose">Vazgeç</button><button class="primary" id="opok">Devam</button></div></form></dialog>
+<dialog id="onlydlg"><form method="dialog"><p id="onlytext"></p><div class="row"><button value="add" class="primary">Bu parçaya ekle</button><button value="new">Yeni parça olarak aç</button><button value="stay">Vazgeç</button></div></form></dialog>
+<dialog id="leavedlg"><form method="dialog"><p id="leavetext"></p><div class="row"><button value="save" class="primary">Kaydet</button><button value="drop">Kaydetme</button><button value="stay">Vazgeç</button></div></form></dialog>
+<dialog id="dirs"><h3>Klasörler</h3><p id="dirpath"></p><div id="dirlist"></div>
+<div id="dirnew" class="row" hidden><input id="dirname" placeholder="yeni kütüphane adı"><button type="button" id="dircreate">Yeni dosya</button></div>
+<div class="row"><button type="button" id="dirpick" class="primary">Bu klasörü seç</button><button type="button" id="dirclose">Kapat</button></div></dialog>
+<dialog id="fpmarkdlg"><form method="dialog"><p>İşaret hangi katmanlara eklensin?</p><div id="fpmarklayers"></div><p class="hint">1. pin işareti F.SilkS'teyse F.Fab'a da kopyalanır.</p><p class="fpbuttons"><button value="ok" class="primary">Tamam</button><button value="no">Vazgeç</button></p></form></dialog>
+<dialog id="fpdlg"><div class="fpwin">
+<aside><label class="fpfind">Ara: <input id="fpq"></label><label><input type="checkbox" id="fponly"> Yalnız sorunlular</label><button type="button" id="fpagain">Yeniden denetle</button><ul id="fpnames"></ul><p id="fpcount"></p><p id="fpfolder" class="hint"></p></aside>
+<div class="fpmain">
+<div class="fphead"><b id="fptitle"></b><span id="fpissues"></span></div>
+<div class="fpviews">
+<figure><figcaption><span>Şimdiki</span></figcaption><svg id="fpbefore" tabindex="-1"></svg></figure>
+<figure><figcaption><span>Öneri</span><span id="fpafterissues"></span><small>Tekerlek: yakınlaştır, sağ tuşla sürükle: kaydır</small></figcaption><svg id="fpafter" tabindex="-1"></svg></figure>
+<div class="fplegend"><b>Katmanlar</b><div id="fplayers"></div><button type="button" id="fpall">Hepsi</button><button type="button" id="fpnone">Hiçbiri</button><button type="button" id="fpfit">Sığdır</button></div></div>
+<div class="fprow" id="fpdensity"></div>
+<fieldset class="fprow"><legend>Kopyala / yapıştır: soldan seç (tık, Shift+tık, kutu); Ctrl+C, Ctrl+V</legend><button type="button" id="fpcopy">Seçileni öneriye kopyala</button><select id="fplayer"></select></fieldset>
+<fieldset><legend>Öznitelikler</legend><div class="fprow"><label>Bileşen türü: <select id="fpkind"><option value="smd">SMD</option><option value="through_hole">Through hole</option><option value="">Belirtilmemiş</option></select></label><span id="fpfileattr" class="hint"></span></div><div id="fpflags"></div></fieldset>
+<label><input type="checkbox" id="fpdrawings"> Silkscreen ve yorum katmanını 3D modelden yenile (mevcut çizgiler silinir)</label>
+<fieldset class="fprow"><legend>Ek işaretler (birini seç, sağdaki çizime tıkla; sürükleyip taşı, çift tıkla katmanını değiştir)</legend><span>Ekle:</span><button type="button" data-mark="dot">●</button><button type="button" data-mark="plus">+</button><button type="button" data-mark="minus">−</button><button type="button" data-mark="triangle">▶</button><button type="button" data-mark="arrow">➜</button>
+<label>Genişlik (mm): <input type="number" id="fpsize" value="1" min="0.05" max="20" step="0.1"></label><label>Döndür: <select id="fpangle"><option value="0">0</option><option value="90">90</option><option value="180">180</option><option value="270">270</option></select></label><button type="button" id="fplayerbtn">Katmanlar…</button><button type="button" id="fpdel">Sil</button><button type="button" id="fpreset">Hepsini temizle</button></fieldset>
+<label id="fpshiftrow" hidden><input type="checkbox" id="fpshift" checked> 3D model yerleşimini düzelt<span id="fpshifttext"></span></label>
+<p id="fpmsg"></p>
+<div class="fpbuttons"><button type="button" id="fpwrl" hidden>WRL üret</button><span class="spacer"></span><button type="button" id="fpundo" disabled>Geri al</button><button type="button" id="fpsave" class="primary">Kaydet</button><button type="button" id="fpprev">Önceki</button><button type="button" id="fpskip">Sonraki</button><button type="button" id="fpclose">Kapat</button></div>
+</div></div></dialog>
+<dialog id="report"><h3 id="reptitle"></h3><pre id="repbody"></pre><div class="row"><button type="button" id="repclose">Kapat</button></div></dialog>
+<dialog id="pick"><h3>Parça seç</h3><p id="pickwhy"></p><div id="picklist"></div>
+<div class="live"><button type="button" id="pickmore">Daha fazla</button><span>Başka dağıtıcıda ara:</span><span id="pickdist"></span></div>
+<div class="row"><button type="button" id="pickclose">Vazgeç</button></div></dialog>
+<dialog id="prefs"><form id="prefform"><h3>Ayarlar</h3><div class="tabs" role="tablist"><button type="button" role="tab" id="tabgen">Genel</button><button type="button" role="tab" id="tablib">Kütüphane</button></div><div id="prefbody" class="prefs"></div><div id="preflib" class="prefs"></div>
+<div class="row"><button type="button" id="prefclose">Vazgeç</button><button class="primary">Kaydet</button></div></form></dialog>
+<dialog id="ask"><h3>Kütüphaneye yazılacaklar</h3><pre id="plan"></pre>
+<div id="namerow" hidden>Sembol adı: <input id="symname" size="50"></div>
+<div id="duprow" hidden>Bu parça kütüphanede zaten var: <select id="dup"></select></div><div class="row"><button id="no">Vazgeç</button><button class="primary" id="yes">Yaz</button></div></dialog>
+<script>
+const $ = s => document.querySelector(s);
+const token = new URLSearchParams(location.search).get("t") || "";
+let parts = [], found = null;
+
+function el(tag, text, attrs = {}) {                 // veri her zaman metin olarak konur, HTML olarak yorumlanmaz
+  const e = document.createElement(tag); if (text !== undefined) e.textContent = text;
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e;
+}
+async function api(path, body) {
+  const r = await fetch(path, {method: body ? "POST" : "GET", headers: {"X-Token": token, "Content-Type": "application/json"},
+                               body: body && JSON.stringify(body)});
+  const data = await r.json(); if (!r.ok) throw new Error(data.error || r.status); return data;
+}
+const say = t => $("#status").textContent = t;
+let running = 0;                                     // aynı anda sürenler: Ara düğmesi en son bitenle açılır
+// Yavaş her işte tıklanan düğme gri olur ve döner; iş bitene kadar ikinci tıklama yutulur. Düğmeyi tıklama anı belirler.
+let pending = null, busyCount = 0;
+const cursor = () => document.body.classList.toggle("working", busyCount > 0 || liveRunning.has(curKey()));
+document.addEventListener("click", e => {
+  const b = e.target.closest?.("button");
+  if (b && b.classList.contains("busy")) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+  pending = b && b.id !== "live" ? {b: b.id === "yes" ? $("#save") : b, t: Date.now()} : null;   // onay penceresindeki "Yaz": gri olan arkadaki Kaydet      // "live" düğmesinin kendi, parçaya bağlı göstergesi var
+}, true);
+document.addEventListener("keydown", () => { pending = null; }, true);
+async function withBusy(fn) {
+  const p = pending; pending = null;
+  const b = p && Date.now() - p.t < 120000 && document.contains(p.b) ? p.b : null;
+  if (b) b.classList.add("busy");
+  busyCount++; cursor();
+  try { return await fn(); } finally { if (b) b.classList.remove("busy"); busyCount--; cursor(); }
+}
+// Arama, yazma, model indirme ve hedef değiştirme sürerken soldaki liste kilitlenir: başka parça seçilirse sonuç atılırdı.
+const LOCKING = new Set(["Aranıyor…", "Yazılıyor…", "İndirilecek dosyalar kontrol ediliyor…", "Hedef değiştiriliyor…"]);
+let lockCount = 0;
+const listLocked = () => document.body.classList.contains("locked");
+async function run(label, fn) {
+  say(label); $("#go").disabled = true; running++;
+  const lock = LOCKING.has(label); if (lock) { lockCount++; document.body.classList.toggle("locked", true); }
+  try { await withBusy(fn); } catch (e) { say(e.message); }
+  finally { if (--running === 0) $("#go").disabled = false; if (lock && --lockCount === 0) document.body.classList.toggle("locked", false); }
+}
+function fields(obj) {
+  if ($("#editadd")) $("#editadd").hidden = $("#distadd").hidden = true;
+  $("#fields").replaceChildren(...Object.entries(obj).filter(([k, v]) => v && !skipField(k))
+    .flatMap(([k, v]) => {
+      const input = el("input", undefined, {value: v, readonly: ""});
+      if (k !== "Datasheet") return [el("label", k), input];
+      const url = String(v).startsWith("//") ? "https:" + v : String(v), box = el("span"); box.className = "sheet"; box.append(input);
+      if (/^https?:\/\//i.test(url)) box.append(el("a", "🌐", {href: url, target: "_blank", rel: "noopener noreferrer", title: "Datasheet'i aç"}));
+      return [el("label", k), box];
+    }));
+}
+const canon = n => (n || "").toLowerCase().replace(/[^a-z]/g, "");
+let slots = [], listed = [], currentMpn = "", inWindow = false;
+document.addEventListener("click", e => {          // pencere modunda bağlantıyı program açar (seçilen tarayıcıda)
+  const link = e.target.closest('a[target="_blank"]'); if (!link || !inWindow) return;
+  e.preventDefault(); api("/api/open", {url: link.href}).catch(err => say("Hata: " + err.message));
+});
+function distributors(list, offers = {}) {
+  slots = (list || []).filter(d => d.filled || d.number || d.mpn);
+  const rows = [...slots], seen = new Set(rows.map(d => canon(d.distributor)));
+  for (const name of Object.keys(offers)) if (!saved && !seen.has(canon(name))) rows.push({distributor: name});   // kayıtlı parçada numarasız satır olmaz
+  listed = rows.map(d => canon(d.distributor));
+  $("#dist").replaceChildren(...rows.map(d => {
+    const o = offers[Object.keys(offers).find(n => canon(n) === canon(d.distributor))];
+    const tr = el("tr"), price = el("td"); price.className = "breaks";
+    if (o && o.breaks.length) {
+      const more = el("details"); more.append(el("summary", `${o.breaks[0][0]}+: ${o.breaks[0][1]}`),
+        ...o.breaks.slice(1).map(([q, p]) => el("div", `${q}+: ${p}`))); price.append(more);
+    }
+    const stock = el("td", o && o.stock !== null ? o.stock.toLocaleString("tr") : "–"); stock.className = "num";
+    if (o && o.stock === 0) tr.className = "low";
+    if (o && o.status) tr.title = "Durum: " + o.status;
+    const cell = (i, value) => {                  // kayıtlı parçada hücre düzenlenir; ad yalnız özel dağıtıcıda
+      const key = i === 3 ? d.mfr_key : d.keys && d.keys[i];       // 3: yuvanın üretici adı (kütüphanede yoksa boş kalır, yazılırsa gizli alan olur)
+      if (!saved || !key || (i === 0 && KNOWN.includes(canon(value)))) return el("td", value);
+      const td = el("td"), input = el("input", undefined, {value, size: Math.max(String(value).length, 4)}); input.className = "cell"; input.dataset.field = key; input.dataset.old = value;
+      input.oninput = editState; td.append(input); return td; };
+    const end = el("td"); end.className = "end";
+    if (saved && d.keys) end.append(cross(() => { goneDist.add(d.keys[0]); tr.hidden = true; for (const i of tr.querySelectorAll("input")) i.value = i.dataset.old; editState(); }, "Dağıtıcıyı sil"));
+    tr.append(cell(0, d.distributor || ""), cell(1, d.number || ""), cell(2, d.mpn || ""), cell(3, d.manufacturer || ""), stock, price, end); return tr; }));
+  if (saved) editState();
+}
+const KNOWN = ["digikey", "mouser", "farnell", "lcsc", "tme"];
+function alternatives(list, note) {
+  if (list === undefined) { $("#alts").replaceChildren(el("p", "Muadiller için yukarıdaki güncelle düğmesine bas.")); return; }
+  const table = el("table"), head = el("tr");
+  head.append(...["Muadil / önerilen", "Üretici", "Tür", "Stok", "Fiyat", "Kaynak"].map(t => el("th", t))); table.append(head);
+  for (const a of list) {
+    const tr = el("tr"), first = el("td"), link = el("button", a.mpn, {title: a.description || "Bu parçayı ara", type: "button"});
+    link.onclick = () => { $("#q").value = a.mpn; $("#search").requestSubmit(); }; first.append(link);
+    tr.append(first, el("td", a.maker), el("td", a.type), el("td", a.stock === null ? "–" : a.stock.toLocaleString("tr")), el("td", a.price || "–"), el("td", a.source));
+    table.append(tr);
+  }
+  $("#alts").replaceChildren(el("h3", "Muadiller"), list.length ? table : el("p", "Dağıtıcılar bu parça için muadil bildirmedi."), ...(note ? [el("p", note)] : []));
+}
+async function autoAlternatives(r) {              // yeni aranan parça: muadiller arkada kendiliğinden gelir
+  $("#alts").replaceChildren(el("p", "Muadiller indiriliyor…"));
+  try { const a = await api("/api/alternatives", {id: r.id}); if (found === r) alternatives(a.alternatives, a.note); }
+  catch (e) { if (found === r) alternatives(); }    // alınamadı: düğmeyle yeniden istenebilir
+}
+function status(map, at, source) {
+  $("#at").textContent = at ? `Veri tarihi: ${at} (${source})` : "Veri tarihi: kayıtlı bilgi yok";
+  const head = el("tr"); head.append(el("th", "Dağıtıcı"), el("th", "Yaşam döngüsü durumu"));
+  $("#life").replaceChildren(head, ...["Mouser", "Digikey", "Farnell", "TME", "LCSC"]
+    .filter(n => map[n] || listed.includes(canon(n)))
+    .map(n => { const tr = el("tr"); tr.append(el("td", n), el("td", map[n] || "bildirilmedi"));
+      if (/obsolete|not recommended|not for new|last time|end of life|discontinued|eol|nrnd/i.test(map[n] || "")) tr.className = "low"; return tr; }));
+}
+const fromOffers = offers => Object.fromEntries(Object.entries(offers || {}).map(([n, o]) => [n, o.status]).filter(x => x[1]));
+const liveRunning = new Set();                      // sürmekte olan "güncelle" sorguları (parça anahtarıyla)
+const curKey = () => saved || "?" + currentMpn;
+function liveShow() { const on = liveRunning.has(curKey()), btn = $("#live");   // başka parçaya geçip dönünce de daire sürer
+  btn.classList.toggle("busy", on); cursor(); btn.disabled = on || !currentMpn; }
+function setMpn(mpn) {
+  currentMpn = mpn || ""; $("#live").disabled = !currentMpn; $("#state").hidden = !currentMpn; alternatives(); liveShow(); }
+const NS = "http://www.w3.org/2000/svg";
+function shape(svg, tag, attrs, text) {
+  const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text; svg.append(e);
+}
+function view(svg, x0, y0, x1, y1) {
+  const pad = Math.max(x1 - x0, y1 - y0) * .08 || 1;
+  svg.setAttribute("viewBox", `${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`);
+  return Math.max(x1 - x0, y1 - y0) || 1;
+}
+function symbol(shapes) {
+  const svg = $("#sym"); svg.replaceChildren(); if (!shapes || !shapes.length) return;
+  const up = p => [p[0], -p[1]], pts = [];
+  for (const [kind, p, extra] of shapes) if (kind === "circle") { const [x, y] = up(p[0]); pts.push([x - extra, y - extra], [x + extra, y + extra]); } else pts.push(...p.map(up));
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const size = view(svg, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)), w = size / 120, font = size / 22;
+  for (const [kind, p, extra] of shapes) {
+    const q = p.map(up);
+    if (kind === "rect") shape(svg, "rect", {x: Math.min(q[0][0], q[1][0]), y: Math.min(q[0][1], q[1][1]), width: Math.abs(q[1][0] - q[0][0]), height: Math.abs(q[1][1] - q[0][1]), stroke: "#840000", "stroke-width": w, fill: extra ? "#ffffc2" : "none"});
+    else if (kind === "line") shape(svg, "polyline", {points: q.join(" "), stroke: "#840000", "stroke-width": w, fill: extra ? "#ffffc2" : "none"});
+    else if (kind === "circle") shape(svg, "circle", {cx: q[0][0], cy: q[0][1], r: extra, stroke: "#840000", "stroke-width": w, fill: "none"});
+    else { shape(svg, "line", {x1: q[0][0], y1: q[0][1], x2: q[1][0], y2: q[1][1], stroke: "#006464", "stroke-width": w / 2});
+           shape(svg, "text", {x: (q[0][0] + q[1][0]) / 2, y: (q[0][1] + q[1][1]) / 2 - font / 3, "font-size": font, fill: "#006464", "text-anchor": "middle"}, extra[1]); }
+  }
+}
+function footprint(f) {
+  const svg = $("#fp"); svg.replaceChildren(); if (!f) return;
+  const size = view(svg, ...f.bounds), c = k => f.colors[k] || "none", w = size / 200;
+  for (const [pts, fill, line] of f.polys) shape(svg, "polygon", {points: pts.join(" "), fill: fill ? c(fill) : "none", stroke: c(line || fill), "stroke-width": w / 2});
+  for (const [a, b, col] of f.lines) shape(svg, "line", {x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: c(col), "stroke-width": w});
+  for (const [p, r, col] of f.circles) shape(svg, "circle", {cx: p[0], cy: p[1], r, fill: "none", stroke: c(col), "stroke-width": w});
+  for (const [p, n, room] of f.pins) shape(svg, "text", {x: p[0], y: p[1], "font-size": Math.min(room * .6, size / 10), fill: "#fff", stroke: "#000", "stroke-width": w / 4, "text-anchor": "middle", "dominant-baseline": "central"}, n);
+}
+function photo(src) { $("#photo").replaceChildren(src ? el("img", undefined, {src}) : el("span", "(resim yok)")); }
+function mark() { document.querySelectorAll("#tree li").forEach(li => li.classList.toggle("sel", li.title === $("#q").dataset.name)); }
+function list() {
+  const f = $("#filter").value.toLocaleLowerCase("tr");
+  $("#tree").replaceChildren(...parts.filter(p => (p.name + " " + p.mpn).toLocaleLowerCase("tr").includes(f)).map(p => {
+    const li = el("li", undefined, {title: p.name, tabIndex: -1}), x = el("button", "✕", {type: "button", class: "del", tabIndex: -1, title: translate("Sembolü sil")});
+    li.append(el("span", p.name, {class: "name"}), x); return li; }));
+  mark();
+}
+async function load() {
+  const lib = await api("/api/library");
+  { const keep = $("#mode").value;              // seçim hedef ya da ayar değişse de korunur
+    $("#mode").replaceChildren(...lib.modes.map(([value, text]) => el("option", text, {value})));
+    $("#mode").value = lib.modes.some(x => x[0] === keep) ? keep : ""; $("#mode").hidden = lib.modes.length < 2; } parts = lib.parts;
+  $("#libname").textContent = "Kütüphane · " + (lib.library.split(/[\\/]/).pop() || "ayarlanmamış");
+  autoModel = lib.auto_model; showModel(); inWindow = lib.window; $("#path").textContent = lib.error || lib.library;
+  $("#target").replaceChildren(...lib.targets.map(t => el("option", t.label, {value: t.kind})));
+  $("#target").value = lib.target; document.body.dataset.local = lib.target === "local" ? "1" : "";
+  list(); if (lib.error) say(lib.error);
+}
+let wanted = 0;                                          // geç gelen eski yanıt yeni seçimin üstüne yazmasın
+// Kütüphanedeki parçanın alanları panelde düzenlenir; değişiklik varken başka parçaya geçmeden sorulur
+let editName = "";
+const gone = new Set(), goneDist = new Set();     // ✕ ile silinmek üzere işaretlenen kayıtlı özel alanlar ve dağıtıcı satırları
+function addDist() {                              // boş satır: pencere açılmaz, kullanıcı doldurur
+  const tr = el("tr"); tr.dataset.added = "1";
+  for (const [key, hint] of [["name", "Dağıtıcı adı"], ["number", "Sipariş no"], ["mpn", "Üretici no"], ["maker", "Üretici"]]) {
+    const td = el("td"), input = el("input", undefined, {placeholder: hint, value: "", size: 8}); input.className = "cell new"; input.dataset.add = key; input.oninput = editState; td.append(input); tr.append(td); }
+  const stock = el("td", "–"), end = el("td"); stock.className = "num"; end.className = "end"; end.append(cross(() => { tr.remove(); editState(); }, "Dağıtıcıyı sil"));
+  tr.append(stock, el("td"), end); $("#dist").append(tr); tr.querySelector("input").focus();
+}
+const newRows = () => [...$("#dist").querySelectorAll("tr[data-added]")].map(tr => Object.fromEntries([...tr.querySelectorAll("input[data-add]")].map(i => [i.dataset.add, i.value.trim()]))).filter(r => r.name || r.number);
+const dirty = () => Object.keys(edits()).length + goneDist.size + newRows().length;
+function cross(done, label = "Alanı sil") { const b = el("button", "✕", {type: "button", title: label, "aria-label": label}); b.className = "cross"; b.onclick = done; return b; }
+const editedRows = () => [...document.querySelectorAll("#fields input[data-field], #dist input[data-field]")];
+function edits() {
+  const out = {};
+  for (const i of editedRows()) { const field = i.dataset.field || i.dataset.newname || "";
+    const differs = !!field && i.value !== i.dataset.old; i.classList.toggle("changed", differs); if (differs) out[field] = i.value; }
+  for (const field of gone) out[field] = null;
+  return out;
+}
+function editState() {                            // TEK "Kaydet": arama sonucunda parçayı ekler, kayıtlı parçada değişiklikleri yazar
+  const n = dirty(); $("#editundo").disabled = !n; $("#save").disabled = !(found ? found.can_save : n); $("#editcount").textContent = n ? `${n} değişiklik` : ""; }
+const skipField = f => f.startsWith("Distributor") || f.startsWith("Manufacturer Product") || /^Manufacturer( \d+)?$/.test(f);   // yuva alanları tabloda
+function editable(name, all, custom = []) {
+  editName = name; gone.clear(); goneDist.clear(); $("#editadd").hidden = $("#distadd").hidden = false;
+  const one = (field, value) => { const input = el("input", undefined, {value: value ?? ""}); input.dataset.field = field; input.dataset.old = value ?? ""; input.oninput = editState;
+    if (custom.includes(field)) {
+      const label = el("label", field), box = el("span"); box.className = "sheet"; box.append(input);
+      box.append(cross(() => { gone.add(field); label.hidden = box.hidden = true; input.value = input.dataset.old; editState(); }));
+      return [label, box]; }
+    if (field !== "Datasheet") return [el("label", field), input];
+    const box = el("span"); box.className = "sheet"; box.append(input);
+    const url = String(value || "").startsWith("//") ? "https:" + value : String(value || "");
+    if (/^https?:\/\//i.test(url)) box.append(el("a", "🌐", {href: url, target: "_blank", rel: "noopener noreferrer", title: "Datasheet'i aç"}));
+    return [el("label", field), box]; };
+  const title = el("input", undefined, {value: name, readonly: ""});
+  $("#fields").replaceChildren(el("label", "Sembol adı"), title, ...Object.entries(all).filter(([f]) => !skipField(f)).flatMap(([f, v]) => one(f, v)));
+  editState();
+}
+function addField() {
+  const newname = el("input", undefined, {placeholder: "Alan adı"}), value = el("input", undefined, {value: ""});
+  value.dataset.field = ""; value.dataset.old = ""; value.oninput = editState; newname.oninput = () => { value.dataset.newname = newname.value.trim(); editState(); };
+  const box = el("span"); box.className = "sheet"; newname.dataset.added = box.dataset.added = "1";
+  box.append(value, cross(() => { newname.remove(); box.remove(); editState(); }));
+  $("#fields").append(newname, box); newname.focus();
+}
+function dropEdits() {                            // eklenen satırlar gider, silinmek istenenler geri gelir
+  gone.clear(); goneDist.clear(); document.querySelectorAll("#fields [data-added], #dist [data-added]").forEach(x => x.remove());
+  document.querySelectorAll("#fields [hidden], #dist [hidden]").forEach(x => x.hidden = false);
+  for (const i of editedRows()) i.value = i.dataset.old; editState(); }
+async function saveEdits() {
+  const changes = edits(), add = newRows(), remove = [...goneDist]; if (!dirty()) return;
+  await lib("set_many", {name: editName, changes, add, remove, confirm: true});
+  for (const i of editedRows()) i.dataset.old = i.value;
+  gone.clear(); goneDist.clear(); $("#dist").querySelectorAll("tr[data-added]").forEach(tr => delete tr.dataset.added); editState();
+}
+async function leaveOk() {                        // false: ekranda kal
+  if (!dirty()) return true;
+  const dlg = $("#leavedlg"); $("#leavetext").textContent = `'${editName}' için değişiklikler kaydedilsin mi?`; dlg.returnValue = "stay";
+  const answer = await new Promise(done => { dlg.onclose = () => done(dlg.returnValue); dlg.showModal(); });
+  if (answer === "drop") dropEdits();
+  if (answer === "save") { try { await saveEdits(); } catch (e) { say("Hata: " + e.message); return false; } }
+  return answer !== "stay";
+}
+window.addEventListener("beforeunload", e => { if (dirty()) e.preventDefault(); });
+async function select(name) {
+  if (listLocked()) return;
+  if (!await leaveOk()) return;
+  document.querySelectorAll(".upd").forEach(x => x.classList.remove("upd"));
+  const me = ++wanted; const p = await api("/api/part?name=" + encodeURIComponent(name)); if (me !== wanted) return;
+  found = null; editState();
+  saved = p.name; partFields = p.fields; partCustom = p.custom || {}; showModel();
+  $("#q").value = p.fields["Manufacturer Product Number"] || p.name; $("#q").dataset.name = p.name;
+  editable(p.name, {...p.fields, ...(p.custom || {})}, Object.keys(p.custom || {})); distributors(p.distributors); photo(p.image);
+  setMpn(p.fields["Manufacturer Product Number"] || (p.distributors.find(d => d.mpn) || {}).mpn);
+  if (p.record) {                                   // son güncelleme parçayla birlikte saklanır
+    distributors(p.distributors, p.record.offers); alternatives(p.record.alternatives, "");
+    status(fromOffers(p.record.offers), p.record.at, "kayıtlı güncel sorgu");
+  } else status(p.saved.status, p.saved.at, "kayıtlı bilgi");
+  showInfo(p.info || "Bu parça için kayıtlı stok ve teknik bilgi yok."); symbol(p.symbol); footprint(p.footprint);
+  mark(); say("Kütüphaneden yüklendi: " + p.name);
+}
+$("#tree").onclick = e => { const li = e.target.closest("li");
+  if (li && e.target.closest(".del")) return run("Hazırlanıyor…", () => removePart(li.title));
+  if (li) { li.focus({preventScroll: true}); run("Yükleniyor…", () => select(li.title)); } };
+function highlight(li) { document.querySelectorAll("#tree li").forEach(x => x.classList.toggle("sel", x === li)); }
+let arrowTimer = 0;
+document.addEventListener("keydown", e => {          // listede ok tuşları: seçim yürür, bilgiler de güncellenir
+  const step = {ArrowDown: 1, ArrowUp: -1}[e.key], at = e.target, inTree = at.closest?.("#tree") || at.id === "filter";
+  if (!step || e.altKey || e.ctrlKey || document.querySelector("dialog[open]") || document.body.classList.contains("locked")) return;
+  if (!inTree) return;                                // odak listede değilse ok tuşları o öğenin (sayfa kaydırma, kutular) olur
+  const items = [...document.querySelectorAll("#tree li")]; if (!items.length) return;
+  e.preventDefault();
+  const now = items.findIndex(li => li.classList.contains("sel"));
+  const next = items[now < 0 ? 0 : Math.min(items.length - 1, Math.max(0, now + step))];
+  highlight(next); if (at.id !== "filter") next.focus({preventScroll: true}); next.scrollIntoView({block: "nearest"});
+  ++wanted; saved = ""; showModel();                 // önceki parçanın geç gelen yanıtı ve düğmeleri geçersiz
+  clearTimeout(arrowTimer);                          // tuş basılı tutulurken yalnız durulan parça yüklenir
+  arrowTimer = setTimeout(() => run("Yükleniyor…", () => select(next.title)), 120);
+});
+$("#filter").oninput = list;
+const ONLY = {dk: "digikey", mouser: "mouser", farnell: "farnell", lcsc: "lcsc", tme: "tme"};
+const mpnKey = t => (t || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+async function addToPart(r, only) {               // true: sonuç yeni parça olarak gösterilsin
+  const row = (r.preview.distributors || []).find(d => canon(d.distributor) === only && d.number);
+  if (!row) { say("Bu dağıtıcıda bulunamadı."); return false; }
+  if (mpnKey(row.mpn) !== mpnKey(currentMpn)) {
+    const dlg = $("#onlydlg"); $("#onlytext").textContent = `Bulunan üretici no '${row.mpn}', açık parçanınki '${currentMpn}'. Ne yapılsın?`; dlg.returnValue = "stay";
+    const answer = await new Promise(done => { dlg.onclose = () => done(dlg.returnValue); dlg.showModal(); });
+    if (answer === "new") return await leaveOk();
+    if (answer !== "add") return false;
+  }
+  const have = [...$("#dist").querySelectorAll("tr")].find(tr => !tr.hidden && canon(tr.cells[0].querySelector("input")?.value ?? tr.cells[0].textContent) === only);
+  let tr = have;
+  if (!tr) { addDist(); tr = $("#dist").lastElementChild; }
+  const inputs = [...tr.querySelectorAll("input")], values = have ? [row.number, row.mpn] : [row.distributor, row.number, row.mpn];
+  inputs.slice(have ? inputs.length - 2 : 0).forEach((input, i) => input.value = values[i] || "");
+  const offer = r.offers[Object.keys(r.offers).find(n => canon(n) === only)];
+  if (offer) { tr.cells[3].textContent = offer.stock === null ? "–" : offer.stock.toLocaleString("tr");
+    tr.cells[4].textContent = offer.breaks.length ? `${offer.breaks[0][0]}+: ${offer.breaks[0][1]}` : ""; }
+  tr.classList.add("upd"); editState(); tr.scrollIntoView({block: "nearest"});
+  say(dirty() ? "Parçaya eklendi; yazmak için Kaydet." : "Bu dağıtıcı kaydı parçada zaten aynı.");
+  return false;
+}
+let lastTarget = "default";
+$("#target").onchange = async () => { const next = $("#target").value; if (!await leaveOk()) return $("#target").value = lastTarget; lastTarget = next; run("Hedef değiştiriliyor…", async () => {
+  ++wanted; found = null; editState();              // eski hedef için yapılan önizleme geçersiz
+  await api("/api/target", {kind: $("#target").value}); await load(); say("Hedef: " + $("#path").textContent); }); };
+$("#search").onsubmit = async e => { e.preventDefault();
+  const only = saved && ONLY[$("#mode").value];       // parça açıkken "Yalnız X": sonuç yeni parça değil, bu parçaya eklenir
+  if (!only && !await leaveOk()) return; run("Aranıyor…", async () => {
+  const me = ++wanted; found = null; editState();
+  const picked = pickedRef === $("#q").value; pickedRef = null;
+  const r = await api("/api/search", {query: $("#q").value, distributor: $("#mode").value, picked}); if (me !== wanted) return;
+  if (r.candidates) { showCandidates(r.candidates); return say("Listeden bir satır seç."); }
+  if (only && !await addToPart(r, only)) return;
+  saved = ""; showModel();
+  found = r; const v = r.preview;
+  $("#q").dataset.name = ""; mark(); fields({"Sembol adı": v.symbol_name, ...v.fields}); distributors(v.distributors, r.offers); photo(r.image);
+  setMpn((v.distributors.find(d => d.mpn) || {}).mpn || $("#q").value);
+  status(fromOffers(r.offers), r.at, "aramadan");
+  showInfo(r.info); symbol([]); footprint(r.footprint);
+  $("#save").disabled = !r.can_save; showModel();
+  autoAlternatives(r);
+  say(r.choices.length ? "Bu parça kütüphanede var; kaydederken seçim yapacaksın." : r.can_save ? "Bulundu. Kaydetmeden hiçbir şey yazılmaz." : v.reason);
+}); };
+$("#save").onclick = () => { if (!found) return run("Yazılıyor…", async () => { const name = editName; await saveEdits(); await after(name); say("Alan güncellendi."); });
+  const v = found.preview;
+  $("#plan").textContent = [`Sembol : ${v.symbol_name}`, `İşlem  : ${v.action}`, `Hedef  : ${v.library}`, ...(v.files_to_write.length ? ["", "Dosyalar:", ...v.files_to_write] : []),
+    ...(v.conflicts.length ? ["", "Farklı alanlar:", ...v.conflicts] : []), ...(v.notes.length ? ["", "Notlar:", ...v.notes] : [])].join("\n");
+  $("#dup").replaceChildren(...found.choices.map(c => el("option", c === "new_name" ? "Yeni adla ekle" : "Üzerine yaz", {value: c})));
+  $("#duprow").hidden = !found.choices.length; $("#namerow").hidden = !found.ask_name; $("#symname").value = v.symbol_name; $("#ask").showModal(); };
+$("#no").onclick = () => $("#ask").close();
+$("#yes").onclick = () => { $("#ask").close(); run("Yazılıyor…", async () => {
+  const out = await api("/api/save", {id: found.id, name: found.ask_name ? $("#symname").value : "", duplicate: found.choices.length ? $("#dup").value : "skip"}); await load(); await select(out.symbol_name); say("Kaydedildi: " + out.symbol_name + ". " + out.reminder); }); };
+$("#live").onclick = async () => { if (!await leaveOk()) return;
+  const key = curKey(); if (liveRunning.has(key)) return;           // aynı parça için ikinci sorgu başlamaz
+  liveRunning.add(key); liveShow();                                  // sorgu uzun sürer: dönen daire, imleç ve kilitli düğme
+  run("Dağıtıcılardan güncel veri alınıyor…", async () => {
+  const was = snapshot(), r = await api("/api/live", {mpn: currentMpn, name: saved}); if (curKey() !== key) return;   // başka parçaya geçildiyse ekrana yazılmaz (kayıt yine de yazılır)
+  if (r.image) photo(r.image); distributors(slots, r.offers); showInfo(r.info); alternatives(r.alternatives, r.note);
+  status(fromOffers(r.offers), r.at, r.saved ? "güncel sorgu, kaydedildi" : "güncel sorgu, kaydedilmedi");
+  highlightUpdated(was);
+  say(r.saved ? "Kaydedildi: " + r.saved : "Güncel veri gösteriliyor (kaydedilmedi).");
+  }).finally(() => { liveRunning.delete(key); liveShow(); if (liveRunning.has(curKey())) say("Dağıtıcılardan güncel veri alınıyor…"); }); };
+
+const KEYS = {mouser_key: "Mouser anahtarı", dk_id: "Digi-Key Client ID", dk_secret: "Digi-Key Secret", farnell_key: "Farnell anahtarı", tme_token: "TME token", tme_secret: "TME secret"};
+const VALUES = {currency: "Para birimi", dk_site: "Digi-Key sitesi", mouser_site: "Mouser sitesi", farnell_store: "Farnell mağazası", lang: "Dil",
+                lcsc_enabled: "LCSC kullan", easyeda_enabled: "Kaydederken sembol, footprint ve 3D modeli indir"};
+function withBrowse(input) {                       // yol kutusu + klasör seçme penceresi
+  const box = el("div"), pick = el("button", "Seç…", {type: "button"}); box.className = "sheet";
+  pick.onclick = () => folders({path: input.value}, chosen => { input.value = chosen; input.dispatchEvent(new Event("change")); });
+  box.append(input, pick); return box;
+}
+function orderList(names) {                        // ▲▼ ile dağıtıcı önceliği
+  const list = el("ol"); list.className = "order";
+  list.append(...names.map(n => {
+    const li = el("li"), up = el("button", "▲", {type: "button"}), down = el("button", "▼", {type: "button"}); li.dataset.name = n;
+    up.onclick = () => li.previousElementSibling && list.insertBefore(li, li.previousElementSibling);
+    down.onclick = () => li.nextElementSibling && list.insertBefore(li.nextElementSibling, li);
+    li.append(el("span", n), up, down); return li; }));
+  return list;
+}
+function libraryRows(rows, paths) {               // "Kütüphane" sekmesi: dosya + iki klasör; varsayılan ve yerel ayrı gruplarda
+  const field = (name, value, placeholder) => el("input", undefined, {name, value, placeholder});
+  const file = field("library", paths.library, "…\\kutuphane.kicad_sym"), pretty = field("pretty_dir", paths.pretty_dir, "…\\kutuphane.pretty"),
+    model = field("model_dir", paths.model_dir, "…\\kutuphane.3dshapes");
+  const chooseFile = el("button", "Seç…", {type: "button"}), fileBox = el("div"); fileBox.className = "sheet"; fileBox.append(file, chooseFile);
+  chooseFile.onclick = () => folders({path: file.value.replace(/[\\/][^\\/]*$/, "")}, (chosen, found) => {
+    file.value = chosen;
+    const stem = chosen.replace(/\.kicad_sym$/i, "");          // aynı adlı klasörler varsa ya da kutu boşsa doldurulur
+    for (const [box, end] of [[pretty, ".pretty"], [model, ".3dshapes"]])
+      if (!box.value || found.includes(stem.split(/[\\/]/).pop() + end) || found.isNew) box.value = stem + end;
+  }, true);
+  const note = text => { const p = el("p", text); p.className = "hint wide"; return p; };
+  const group = title => { const box = el("fieldset"), grid = el("div"); box.className = "wide group"; grid.className = "prefs";
+    box.append(el("legend", title), grid); rows.push(box); return [box, grid]; };
+  const [, main] = group("Varsayılan kütüphane");
+  main.append(el("label", "Sembol dosyası"), fileBox, el("label", "Footprint klasörü (.pretty)"), withBrowse(pretty),
+    el("label", "3D model klasörü"), withBrowse(model), note("Değişiklikler \"Kaydet\" ile uygulanır."));
+  const where = el("input", undefined, {placeholder: "klasör yolu"}), name = el("input", undefined, {placeholder: "kütüphane adı (boşsa klasör adı)"});
+  const apply = el("button", "Bu projede kullan", {type: "button"}), drop = el("button", "Yerel klasörü bırak", {type: "button"});
+  apply.onclick = () => run("Klasör ayarlanıyor…", async () => {
+    await api("/api/folder", {kind: "local", folder: where.value, name: name.value}); $("#prefs").close(); await load(); say("Klasör ayarlandı: " + $("#path").textContent); });
+  drop.onclick = () => run("Yerel klasör bırakılıyor…", async () => { await api("/api/folder", {kind: "drop_local"}); $("#prefs").close(); await load(); say("Varsayılan kütüphane kullanılıyor."); });
+  const buttons = el("div"); buttons.className = "row"; buttons.append(drop, apply);
+  const found = el("div"), known = el("datalist", undefined, {id: "libnames"}); found.className = "hint"; name.setAttribute("list", "libnames");
+  let typed = false, latest = 0;                     // elle yazılan ad korunur; yalnız otomatik doldurulan değişir
+  const detect = async () => {
+    const me = ++latest; let r;
+    try { r = await api("/api/folder", {kind: "detect", folder: where.value, name: typed ? name.value : ""}); }
+    catch (e) { if (me === latest) found.replaceChildren(el("p", e.message)); return; }
+    if (me !== latest) return;
+    if (!r.folder) return found.replaceChildren();
+    where.value = r.folder; if (!typed) name.value = r.name;
+    known.replaceChildren(...r.names.map(n => el("option", undefined, {value: n})));
+    const line = (label, part) => { const p = el("p");           // ayrı parçalar: her biri kendi başına çevrilir
+      p.append(el("strong", label), el("span", ": " + part.path + " — "), el("span", part.exists ? "var" : "oluşturulacak")); return p; };
+    if (!r.library) return found.replaceChildren(el("p", `Bu klasörde birden çok kütüphane var: ${r.names.join(", ")}. Kütüphane adını seç.`));
+    found.replaceChildren(el("p", r.found ? `Bu klasörde kütüphane bulundu: ${r.name}` : "Bu klasörde kütüphane yok; yenisi oluşturulacak."),
+      line("Sembol dosyası", r.library), line("Footprint klasörü", r.pretty), line("3D model klasörü", r.models));
+  };
+  const [local, localGrid] = group("Yerel proje kütüphanesi (isteğe bağlı)");
+  where.onchange = () => { typed = false; detect(); }; name.onchange = () => { typed = !!name.value.trim(); detect(); };
+  local.insertBefore(note("Yalnız tek bir projeye özel ayrı bir kütüphane istiyorsan kullan."), localGrid);
+  found.className = "hint wide"; buttons.classList.add("wide"); known.hidden = true;
+  localGrid.append(el("label", "Proje klasörü"), withBrowse(where), el("label", "Kütüphane adı"), name, known, found, buttons);
+  detect();
+}
+$("#settings").onclick = () => run("Ayarlar okunuyor…", async () => {
+  const s = await api("/api/settings"), rows = [];
+  for (const [k, label] of Object.entries(KEYS)) rows.push(el("label", label), el("input", undefined,
+    {type: "password", name: k, autocomplete: "off", placeholder: s.keys[k] ? "*".repeat(16) : "girilmemiş", title: s.keys[k] ? "Girilmiş; değiştirmek için yenisini yaz" : ""}));
+  for (const [k, label] of Object.entries(VALUES)) {
+    if (k === "lang") {                            // dil menüden seçilir
+      const menu = el("select", undefined, {name: k});
+      menu.append(...[["tr", "Türkçe"], ["en", "English"], ["de", "Deutsch"]].map(([value, text]) => el("option", text, {value})));
+      menu.value = s.values.lang || "tr"; rows.push(el("label", label), menu); continue;
+    }
+    const v = s.values[k], input = el("input", undefined, typeof v === "boolean" ? {type: "checkbox", name: k} : {name: k, value: v});
+    if (typeof v === "boolean") input.checked = v; rows.push(el("label", label), input);
+  }
+  const pick = el("select", undefined, {name: "web_browser"});
+  pick.append(el("option", "Açılışta sor", {value: ""}), el("option", "Windows varsayılanı", {value: "default"}), ...s.browsers.map(n => el("option", n, {value: n})));
+  pick.value = s.values.web_browser; rows.push(el("label", "Açılacak tarayıcı"), pick);
+  const source = el("select", undefined, {name: "name_source"});
+  source.append(...["Digikey", "Mouser", "LCSC", "Farnell", "TME", "Custom"].map(n => el("option", n === "Custom" ? "Elle gireceğim" : n, {value: n})));
+  source.value = s.values.name_source; rows.push(el("label", "Sembol adı kaynağı"), source);
+  rows.push(el("label", "Dağıtıcı sırası"), orderList(s.values.dist_order));
+  const libFrom = rows.length;                    // buradan sonrası "Kütüphane" sekmesinde
+  libraryRows(rows, s.paths);
+  $("#prefbody").replaceChildren(...rows.slice(0, libFrom)); $("#preflib").replaceChildren(...rows.slice(libFrom)); prefTab(false); $("#prefs").showModal(); say("Hazır."); });
+function prefTab(lib) {
+  $("#prefbody").hidden = lib; $("#preflib").hidden = !lib;
+  $("#tabgen").setAttribute("aria-selected", !lib); $("#tablib").setAttribute("aria-selected", lib);
+}
+$("#tabgen").onclick = () => prefTab(false); $("#tablib").onclick = () => prefTab(true);
+$("#prefclose").onclick = () => $("#prefs").close();
+$("#prefform").onsubmit = e => { e.preventDefault(); run("Ayarlar kaydediliyor…", async () => {
+  const values = {}; for (const i of $("#prefform").querySelectorAll("input[name], select[name]")) values[i.name] = i.type === "checkbox" ? i.checked : i.value;
+  values.dist_order = [...$("#prefbody").querySelectorAll(".order li")].map(li => li.dataset.name);
+  await api("/api/settings", {values}); $("#prefs").close(); if (values.lang !== language) return location.reload();   // yeni dil baştan çizilir
+  $("#prefform").reset(); await load(); say("Ayarlar kaydedildi."); }); };
+let bom = null;
+const bomSay = t => $("#bommsg").textContent = t;
+async function bomRun(fn) { try { await withBusy(fn); } catch (e) { bomSay("Hata: " + e.message); } }
+async function bomOpen(body) {
+  bomSay("Dosya açılıyor…"); bom = await api("/api/bom/open", body);
+  const options = () => [el("option", "(yok)", {value: ""}), ...bom.columns.map(([l, t]) => el("option", `${l} · ${t || "(başlıksız)"}`, {value: l}))];
+  for (const [id, v] of [["#bommpn", bom.mpn], ["#bomdk", bom.dk]]) { $(id).replaceChildren(...options()); $(id).value = bom.columns.some(c => c[0] === v) ? v : ""; }
+  $("#bomname").textContent = "Dosya: " + bom.name; $("#bomcols").hidden = false; $("#bomdl").hidden = true; colWidths = {}; if (bom.table.length) bomTable(bom.table); else $("#bomtable").replaceChildren();
+  colWidths = {}; bomSay("Sütunları kontrol edip Tara'ya bas.");
+}
+function bomFile(file) {
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) return bomSay("Dosya 10 MB'tan büyük; dosya yolunu yazarak aç.");
+  const reader = new FileReader();
+  reader.onload = () => bomRun(() => bomOpen({name: file.name, data: reader.result.slice(reader.result.indexOf(",") + 1)}));
+  reader.readAsDataURL(file);
+}
+const groupOf = h => {                              // aynı gruptaki sütunlar aynı pastel renkte
+  const t = h.toLowerCase(), sup = t.match(/supplier.*?(\d+)/);
+  if (sup) return "g-sup" + ((+sup[1] - 1) % 3 + 1);
+  if (t.includes("supplier")) return "g-sup1";
+  if (t.includes("manufacturer") || t.includes("üretici")) return "g-maker";
+  const d = ["mouser", "digikey", "digi-key", "farnell", "lcsc", "tme"].find(n => t.startsWith(n));
+  return d ? "g-" + d.replace("-", "") : "";
+};
+function bomCell(tag, text, group) { const c = el(tag, text, {title: text}); if (group) c.className = group; return c; }
+let colWidths = {};                                 // başlık -> px; tablo yenilense de korunur
+function fitTable(table) {                          // genişlik ayarlanınca sabit düzen: her sütun kendi genişliğinde
+  let total = 0;
+  for (const th of table.rows[0].cells) { const w = colWidths[th.textContent] ?? 120; th.style.width = w + "px"; total += w; }
+  table.style.tableLayout = "fixed"; table.style.width = total + "px"; table.classList.add("fixed");
+}
+function grip(th) {
+  const g = el("span"); g.className = "grip"; g.title = "Sütun genişliğini sürükle";
+  g.onpointerdown = e => {
+    e.preventDefault(); g.setPointerCapture(e.pointerId);
+    const table = th.closest("table");
+    if (!table.classList.contains("fixed")) { for (const c of table.rows[0].cells) colWidths[c.textContent] = c.offsetWidth; fitTable(table); }
+    const from = e.clientX, width = th.offsetWidth;
+    g.onpointermove = m => { colWidths[th.textContent] = Math.max(40, width + m.clientX - from); fitTable(table); };
+    g.onpointerup = g.onpointercancel = () => { g.onpointermove = null; };
+  };
+  th.append(g);
+}
+function bomTable(rows) {
+  const table = el("table"), groups = rows[0].map(groupOf);
+  rows.forEach((r, i) => { const tr = el("tr"); tr.append(...r.map((c, j) => bomCell(i ? "td" : "th", c, groups[j]))); table.append(tr); });
+  [...table.rows[0].cells].forEach(grip);
+  $("#bomtable").replaceChildren(table);
+  if (Object.keys(colWidths).length) fitTable(table);
+}
+function bomRow(number, values) {                   // taranan satırı yerinde güncelle
+  const table = $("#bomtable table"); if (!table) return;
+  const head = table.rows[0], tr = table.rows[number - 1];
+  for (const [name, value] of Object.entries(values)) {
+    let at = [...head.cells].findIndex(c => c.textContent === name);
+    if (at < 0) { at = head.cells.length; const th = bomCell("th", name, groupOf(name)); head.append(th); grip(th); if (table.classList.contains("fixed")) fitTable(table); }
+    if (!tr) continue;
+    while (tr.cells.length < head.cells.length) tr.append(bomCell("td", "", groupOf(head.cells[tr.cells.length].textContent)));
+    tr.cells[at].textContent = value ?? ""; tr.cells[at].title = value ?? "";
+  }
+  if (!tr) return;
+  tr.classList.remove("flash"); void tr.offsetWidth; tr.classList.add("flash");
+  const box = $("#bomtable"); box.scrollTop = Math.max(0, tr.offsetTop - box.clientHeight / 2);
+}
+function bomBusy(on) { $("#bombusy").hidden = !on; $("#bomgo").disabled = on; $("#bomstop").hidden = !on; }
+$("#bombtn").onclick = () => $("#bom").showModal();
+$("#bomclose").onclick = () => $("#bom").close();   // tarama arka planda sürer
+$("#drop").onclick = () => $("#bomfile").click();
+$("#drop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#bomfile").click(); } };
+$("#bomfile").onchange = e => { bomFile(e.target.files[0]); e.target.value = ""; };
+$("#bomopen").onclick = () => bomRun(() => bomOpen({path: $("#bompath").value}));
+document.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); $("#drop").classList.add("over"); } });
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) $("#drop").classList.remove("over"); });
+document.addEventListener("drop", e => {                 // sayfanın neresine bırakılırsa bırakılsın
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault(); $("#drop").classList.remove("over");
+  if (!$("#bom").open) $("#bom").showModal();
+  bomFile(e.dataTransfer.files[0]);
+});
+$("#bomstop").onclick = () => bomRun(async () => { await api("/api/bom/stop", {id: bom.id}); bomSay("Bu parça bitince duracak…"); });
+$("#bomgo").onclick = () => bomRun(async () => {
+  const id = bom.id, uploaded = bom.uploaded, body = {id, mpn: $("#bommpn").value, dk: $("#bomdk").value};
+  const plan = await api("/api/bom/preview", body);
+  if (!confirm(`${plan.rows_found} parça aranacak (yaklaşık ${Math.ceil(plan.rows_found * 3 / 60)} dk). Sonuç ${uploaded ? "indirilebilir bir kopyaya" : "şu dosyaya (varsa üzerine) " + plan.output} yazılacak. Başlansın mı?`)) return;
+  await api("/api/bom/run", body);
+  bomBusy(true); $("#bomdl").hidden = true; $("#bombar").max = plan.rows_found; $("#bombar").value = 0;
+  try {
+    let seen = 0, s;
+    do {
+      await new Promise(r => setTimeout(r, 400));
+      s = await api("/api/bom/status", {id, seen});
+      if (bom.id !== id) return;                     // bu arada başka dosya açıldı
+      for (const [row, values] of s.rows) bomRow(row, values);
+      seen = s.done; $("#bombar").value = s.done;
+      if (s.running) bomSay(`Aranıyor: ${s.current} · ${s.done}/${s.total}`);
+    } while (s.running);
+    if (s.table) { const top = $("#bomtable").scrollTop, left = $("#bomtable").scrollLeft; bomTable(s.table); $("#bomtable").scrollTo(left, top); $("#bomdl").hidden = !uploaded; }
+    bomSay((s.done < s.total ? "Durdu" : "Bitti") + `: ${s.done}/${s.total}` + (uploaded ? "" : " · " + s.output) + (s.error ? " · Hata: " + s.error : ""));
+  } finally { bomBusy(false); }
+});
+$("#bomdl").onclick = () => bomRun(async () => {
+  const r = await api("/api/bom/result", {id: bom.id});
+  const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data), c => c.charCodeAt(0))]));
+  el("a", "", {href: url, download: r.name}).click(); URL.revokeObjectURL(url);
+});
+let autoModel = true, saved = "", partFields = {}, partCustom = {};                 // saved: ekrandaki kayıtlı sembolün adı (arama sonucunda boş)
+function showModel() {                             // kaydederken indirme kapalıysa 'Model indir' görünür
+  $("#aslist").hidden = !found;                    // yalnız yeni arama sonucunda: aynı numaranın diğer seçenekleri
+  $("#model").hidden = autoModel; $("#model").disabled = !saved && !found; $("#model").title = "";
+}
+$("#model").onclick = () => run("İndirilecek dosyalar kontrol ediliyor…", async () => {
+  if (!saved && found) {                            // kaydetmeden: indirilir, gösterilir; yazma 'Kaydet' ile
+    say("İndiriliyor…"); const me = wanted, r = await api("/api/model_preview", {id: found.id}); if (me !== wanted) return;
+    if (r.footprint) footprint(r.footprint);
+    return say(`İndirildi (LCSC ${r.lcsc}): ${r.files.join(", ")}. Kaydedince kütüphaneye yazılır.`);
+  }
+  const name = saved, plan = await api("/api/model", {name});
+  if (!plan.wanted.length) return say(plan.message || "İndirilecek eksik dosya yok.");
+  if (!confirm(`${name}: ${plan.wanted.join(", ")} indirilecek (LCSC ${plan.lcsc}). Devam edilsin mi?`)) return say("Vazgeçildi.");
+  say("İndiriliyor…"); const r = await api("/api/model", {name, confirm: true}); await select(name); say((r.report || []).join(" · ") || "İndirildi."); });
+let pickState = null;
+let pickedRef = null;                             // listeden seçilen satır yeniden listelenmez
+function showCandidates(c, more) {
+  $("#aslist").hidden = true;
+  if (more) c.items = [...pickState.items, ...c.items];
+  pickState = c; $("#pickwhy").textContent = c.reason || `${c.source}: ${c.items.length} / ${c.total ?? c.items.length} ürün`;
+  const table = el("table"), head = el("tr"); head.append(...["Üretici", "Üretici no", "Stok", "Açıklama"].map(t => el("th", t))); table.append(head);
+  for (const i of c.items) {
+    const tr = el("tr"); tr.tabIndex = 0;
+    tr.append(el("td", i.manufacturer), el("td", i.mpn), el("td", i.stock == null ? "–" : i.stock.toLocaleString("tr")), el("td", i.description));
+    const choose = () => { $("#pick").close(); $("#q").value = pickedRef = i.ref || i.mpn; $("#search").requestSubmit(); };
+    tr.onclick = choose; tr.onkeydown = e => { if (e.key === "Enter") choose();
+      const to = {ArrowDown: tr.nextElementSibling, ArrowUp: tr.previousElementSibling}[e.key]; if (to?.tabIndex === 0) { e.preventDefault(); to.focus(); } };
+    table.append(tr);
+  }
+  $("#picklist").replaceChildren(table); $("#pickmore").hidden = !c.has_more;
+  $("#pickdist").replaceChildren(...["Digikey", "Mouser", "Farnell", "TME", "LCSC"].map(d => {
+    const b = el("button", d, {type: "button"}); b.onclick = () => listFrom(c.query, d.toLowerCase(), 0); return b; }));
+  if (!$("#pick").open) $("#pick").showModal();
+}
+function listFrom(query, distributor, offset) {
+  return run("Liste alınıyor…", async () => {
+    const r = await api("/api/search", {query, list: true, distributor, offset});
+    showCandidates(r.candidates, offset > 0); say("Listeden bir satır seç."); });
+}
+$("#pickmore").onclick = () => listFrom(pickState.query, pickState.source === "Digi-Key" ? "" : pickState.source.toLowerCase(), pickState.next);
+$("#pickclose").onclick = () => $("#pick").close();
+const DISTS = ["digikey", "mouser", "farnell", "lcsc", "tme"];
+const lib = (op, extra = {}) => api("/api/lib", {op, ...extra});
+function report(title, lines) { $("#reptitle").textContent = title; $("#repbody").textContent = lines.filter(Boolean).join("\n"); $("#report").showModal(); say("Hazır."); }
+$("#repclose").onclick = () => $("#report").close();
+$("#opclose").onclick = () => $("#opdlg").close();
+function form(title, rows) {                         // küçük giriş penceresi; Devam → {ad: değer}
+  return new Promise(done => {
+    $("#optitle").textContent = title; $("#opbody").replaceChildren(...rows.flatMap(([label, input]) => [el("label", label), input]));
+    $("#opform").onsubmit = e => { e.preventDefault(); done(Object.fromEntries([...$("#opbody").querySelectorAll("[name]")].map(i => [i.name, i.value]))); $("#opdlg").close(); };
+    $("#opdlg").onclose = () => done(null); $("#opdlg").showModal();
+  });
+}
+// Dağıtıcı tablosunda ve Parça durumu'nda zaten görünen satırlar (stok, fiyat, durum, tarih) burada tekrarlanmaz; dosyadaki metin değişmez.
+const INFO_DUP = /^(Son güncelleme:|Stok( \(adet\))?\s*:|Toplam stok\s*:|Fiyat kademeleri|Yaşam döngüsü\s*:|Durum\s*:)/;
+function showInfo(text) { $("#info").textContent = (text || "").split("\n").filter(l => !INFO_DUP.test(l)).join("\n").replace(/\n{3,}/g, "\n\n").trim(); }
+function entries() {                              // ekrandaki her veri girişi: [anahtar, öğe, değer]
+  const out = []; let label = "";
+  for (const x of $("#fields").querySelectorAll("label, input")) x.tagName === "LABEL" ? label = x.textContent : out.push(["alan:" + label, x, x.value]);
+  for (const row of $("#dist").querySelectorAll("tr")) out.push(["dist:" + row.textContent + [...row.querySelectorAll("input")].map(i => i.value).join("|"), row, ""]);
+  out.push(["bilgi", $("#info"), $("#info").textContent], ["resim", $("#photo"), $("#photo img")?.src || ""]);
+  return out;
+}
+const snapshot = () => new Map(entries().map(([k, , v]) => [k, v]));
+// Bilgi penceresinde yalnız değişen sözcükler sarı (ortak sözcük dizisi bulunur, dışında kalanlar işaretlenir)
+function markInfo(node, old) {
+  const split = t => translate(t).split(/(\s+)/).filter(Boolean), now = split(node.textContent);
+  const a = split(old).filter(t => t.trim()), at = now.map((t, i) => t.trim() ? i : -1).filter(i => i >= 0);
+  const L = Array.from({length: a.length + 1}, () => new Uint16Array(at.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = at.length - 1; j >= 0; j--)
+    L[i][j] = a[i] === now[at[j]] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const changed = new Set(at);
+  for (let i = 0, j = 0; i < a.length && j < at.length;) {
+    if (a[i] === now[at[j]]) { changed.delete(at[j]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  node.replaceChildren(...now.map((t, i) => changed.has(i) ? el("span", t, {class: "upd"}) : t));
+}
+function highlightUpdated(before) {                // yeni ya da değişen girişler ve yeni çekilen durum/muadiller sarı
+  for (const [k, node, v] of entries()) if (before.get(k) !== v) k === "bilgi" ? markInfo(node, before.get(k) || "") : node.classList.add("upd");
+  document.querySelectorAll("#state td, #at").forEach(x => x.classList.add("upd"));
+}
+// --- Dil (ayardaki "lang"): sayfa Türkçe yazılır, gösterilen metinler çeviri tablosuyla değiştirilir ---
+let language = "tr", exact = new Map(), patterns = [];
+function translate(text, depth = 0) {
+  if (language === "tr" || !text || depth > 3) return text;
+  if (text.includes("\n")) return text.split("\n").map(line => translate(line, depth)).join("\n");
+  const core = text.trim(); if (!core) return text;
+  const done = out => text.replace(core, () => out);
+  if (exact.has(core)) return done(exact.get(core));
+  for (const [re, out] of patterns) {
+    const m = core.match(re);
+    if (m) { let i = 0; return done(out.replace(/\{(\d*)\}/g, (_x, n) => translate(m[1 + (n ? +n : i++)] ?? "", depth + 1))); }
+  }
+  if (depth === 0 && core.includes(", ")) return done(core.split(", ").map(x => translate(x, 1)).join(", "));
+  return text;
+}
+function translateTree(node) {
+  if (node.nodeType === 3) { const out = translate(node.data); if (out !== node.data) node.data = out; return; }
+  if (node.nodeType !== 1 || node.id === "tree" || node.tagName === "SCRIPT" || node.tagName === "STYLE") return;
+  for (const a of ["placeholder", "title"]) { const v = node.getAttribute(a); if (v) { const out = translate(v); if (out !== v) node.setAttribute(a, out); } }
+  node.childNodes.forEach(translateTree);
+}
+async function startLanguage() {
+  const r = await api("/api/i18n"); if (r.lang === "tr") return;
+  language = r.lang; document.documentElement.lang = language;
+  for (const [tr, out] of r.rows) {
+    if (!tr.includes("{")) exact.set(tr.trim(), out.trim());
+    else if (tr.replace(/\{\d*\}/g, "").trim().length >= 3)
+      patterns.push([new RegExp("^" + tr.trim().split(/\{\d*\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.*?)") + "$"), out.trim()]);
+  }
+  patterns.sort((a, b) => b[0].source.length - a[0].source.length);      // en belirgin kalıp önce
+  const ask = window.confirm.bind(window); window.confirm = m => ask(translate(m));
+  translateTree(document.body);
+  new MutationObserver(list => {
+    for (const m of list) if (!m.target.parentElement?.closest("#tree") && m.target.id !== "tree")
+      m.type === "childList" ? m.addedNodes.forEach(translateTree) : translateTree(m.target);
+  }).observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title"]});
+}
+function cancelButton(onclick) {                  // durum satırının başında ✕: süren toplu işi iptal eder
+  const x = el("button", "✕ İptal", {type: "button", title: "İşlemi iptal et"}); x.className = "cancel"; x.onclick = onclick;
+  $("#status").before(x); return x;
+}
+const choice = (name, values) => { const s = el("select", undefined, {name}); s.append(...values.map(([v, t]) => el("option", t, {value: v}))); return s; };
+const notes = r => [...(r.notes || []), ...(r.warnings || []), r.message].filter(Boolean);
+const shown = v => Array.isArray(v) ? v.map(shown).join("; ") : v && typeof v === "object" ? Object.values(v).map(shown).filter(x => x !== "" && x != null).join(" · ") : v;
+async function twoStep(op, extra, question) {        // önce plan, onaylanınca yaz
+  const plan = await lib(op, extra);
+  if (!confirm(question(plan))) { say("Vazgeçildi; hiçbir şey yazılmadı."); return null; }
+  say("Yazılıyor…"); return lib(op, {...extra, confirm: true});
+}
+async function after(name) { await load(); if (name) await select(name); }
+async function removePart(name) {                  // listedeki ✕: önce plan ve onay, silmeden önce yedek alınır
+  if (name !== saved && !await leaveOk()) return;    // açık parçada bekleyen değişiklik kaybolmasın
+  if (!await twoStep("remove", {name}, p => `"${name}" sembolü ${p.library} dosyasından silinecek (önce yedek alınır).${(p.used_by || []).length ? "\nBu sembolü kullananlar: " + p.used_by.join(", ") : ""}\nSilinsin mi?`)) return;
+  if (name === saved) { saved = ""; currentMpn = ""; showModel(); setMpn(""); fields({}); distributors([]); photo(""); symbol([]); footprint(null); showInfo(""); }
+  await load(); say("Silindi: " + name);
+}
+const LIB = {
+  async validate() { const r = await lib("validate"); report("Kütüphane denetimi", [r.library, `${r.symbols} sembol`, r.ok ? "Sorun yok." : "Sorun var.", ...r.errors.map(e => "HATA: " + e), ...r.warnings.map(w => "Uyarı: " + w)]); },
+  async backups() {
+    const r = await lib("backups"); if (!r.backups.length) return say("Bu kütüphanenin yedeği yok.");
+    const v = await form("Yedekten geri yükle", [["Yedek", choice("backup", r.backups.map(b => [b.file, `${b.modified} · ${b.symbols} sembol`]))]]); if (!v) return;
+    if (!await twoStep("restore", v, p => `Şu an ${p.current_symbols} sembol, yedekte ${p.backup_symbols}. Kütüphane yedekteki haline dönsün mü?`)) return;
+    saved = ""; showModel(); await load(); say("Yedekten geri yüklendi.");
+  },
+  async updateall() {
+    const p = await api("/api/update/plan", {});
+    const keep = choice("overwrite", [["", "Eskiyi koru, yalnız boş olanları doldur"], ["1", "Dolu alanları da güncel bilgiyle değiştir"]]);
+    const v = await form(`${p.symbols} sembol · ${p.old} eski biçimde · ${p.no_mpn} üretici numarasız`, [["Kayıtlı bilgiler", keep]]); if (!v) return;
+    let r = await api("/api/update/run", {overwrite: v.overwrite === "1", follow: true});
+    const stop = cancelButton(() => { stop.disabled = true; api("/api/update/stop", {}); });
+    try {
+      let seen = 0, loaded = "", before = null;
+      const present = async name => {                 // parça listede seçilir ve ekrana yüklenir
+        const li = [...document.querySelectorAll("#tree li")].find(x => x.title === name);
+        if (li) { highlight(li); li.scrollIntoView({block: "nearest"}); }
+        try { await select(name); } catch (e) { say(e.message); }
+      };
+      while (r.running || r.done > seen) {
+        if (r.done > seen) {                          // biten parça: güncel haliyle göster
+          await present(r.last); seen = r.done; if (before) highlightUpdated(before);
+          say(`${r.lines[seen - 1]} (${seen}/${r.total})`);
+          await new Promise(ok => setTimeout(ok, 2500));
+          await api("/api/update/next", {});
+        } else if (r.current && r.current !== loaded) {
+          loaded = r.current; await present(loaded); before = snapshot(); say(`Güncelleniyor: ${loaded} (${r.done + 1}/${r.total})`);
+          await api("/api/update/next", {});
+        } else await new Promise(ok => setTimeout(ok, 500));
+        r = await api("/api/update/status", {});
+      }
+    } finally { stop.remove(); }
+    await load(); report("Toplu güncelleme", [...r.lines, "Başlangıç yedeği: " + r.backup]);
+  },
+};
+document.querySelectorAll("[data-lib]").forEach(b => b.onclick = async () => {
+  if (!await leaveOk()) return;                     // kütüphane işlemi parçayı yeniden okur
+  b.disabled = true;
+  run("Hazırlanıyor…", () => LIB[b.dataset.lib](saved)).finally(() => b.disabled = false); });
+$("#dirclose").onclick = () => $("#dirs").close();
+async function folders(start, choose, file) {   // file: klasör değil .kicad_sym dosyası seçilir            // klasör gezgini sayfanın içinde; choose yoksa yalnız bakılır
+  let r;
+  try { r = await api("/api/dirs", start); } catch (e) { if (!start.path) return say(e.message); return folders({path: ""}, choose, file); }
+  const go = path => folders({path}, choose, file);
+  const item = (text, path) => { const b = el("button", text, {type: "button"}); b.onclick = () => go(path); return b; };
+  $("#dirpath").textContent = r.path;
+  const sep = r.path.includes("\\") ? "\\" : "/", join = n => r.path ? r.path.replace(/[\\/]+$/, "") + sep + n : n;
+  const pickFile = (text, path, isNew) => { const b = el("button", text, {type: "button"}); b.onclick = () => done(path, isNew); return b; };
+  const done = (path, isNew) => { const found = [...r.dirs]; found.isNew = isNew; choose(path, found); $("#dirs").close(); };
+  $("#dirnew").hidden = !file || !r.path; $("#dirname").value = "";
+  $("#dircreate").onclick = () => { const n = $("#dirname").value.trim().replace(/\.kicad_sym$/i, ""); if (n && !/[\\/:*?"<>|]/.test(n)) done(join(n + ".kicad_sym"), true); };
+  $("#dirlist").replaceChildren(...(r.path ? [item("⬆ ..", r.parent)] : []), ...r.dirs.map(n => item("📁 " + n, join(n))), ...r.files.filter(n => !file || /\.kicad_sym$/i.test(n)).map(n => file ? pickFile("📄 " + n, join(n)) : el("span", "📄 " + n)));
+  $("#dirpick").hidden = file || !choose || !r.path; $("#dirpick").onclick = () => { choose(r.path); $("#dirs").close(); };
+  if (!$("#dirs").open) $("#dirs").showModal();
+}
+// --- Footprint inceleme (sayfanın içinde) ---
+let fpName = "", fpList = null, fpData = null;
+let fpEdits = {};                                 // ad -> {marks, deleted, copies}; dosyaya "Kaydet" ile yazılır
+let fpIssues = {}, fpZoom = null, fpSel = {before: new Set(), after: new Set(), mark: null, group: null}, fpDrag = null, fpTool = "";
+const FP_LAYERS = [["pads", "Pad ve delikler", "#c83c3c"], ["pins", "Pin numaraları", "#444444"], ["F.SilkS", "F.SilkS", "#d8c800"], ["F.Fab", "F.Fab", "#8d8d8d"], ["Cmts.User", "Cmts.User", "#3a5a9a"], ["Dwgs.User", "Dwgs.User", "#a05a2c"], ["F.CrtYd", "Courtyard", "#c000c0"]];
+const fpHidden = new Set();
+const fpEdit = () => fpEdits[fpName] ||= {marks: null, deleted: [], copies: []};
+const fpRadio = () => $("#fpdensity input:checked")?.value || "";
+function fpBody() {
+  const attr = fpEdit().attr;                      // öznitelik seçimine dokunulmadıysa programın önerisi
+  return {name: fpName, density: fpRadio(), drawings: $("#fpdrawings").checked, shift: $("#fpshift").checked, ...(attr || {}), marks: fpEdit().marks, deleted: fpEdit().deleted, copies: fpEdit().copies};
+}
+const badges = list => (list.length ? list : [["ok", "Sorun yok"]]).map(([level, text]) => el("span", text, {class: "badge " + level}));
+const fpNoSel = () => fpSel = {before: new Set(), after: new Set(), mark: null, group: null};
+function fpMark(name, issues) {                    // listede sorunlu olanlar kalın; süzgeç buna bakar
+  fpIssues[name] = issues; const li = [...$("#fpnames").children].find(x => x.title === name);
+  if (li) li.classList.toggle("bad", issues.some(i => i[0] === "agir"));
+  fpFilter();
+}
+function fpFilter() {
+  const q = $("#fpq").value.toLocaleLowerCase("tr"), only = $("#fponly").checked; let shown = 0;
+  for (const li of $("#fpnames").children) { li.hidden = !li.title.toLocaleLowerCase("tr").includes(q) || (only && !(fpIssues[li.title] || []).some(i => i[0] !== "bilgi")); shown += !li.hidden; }
+  $("#fpcount").textContent = `${shown} / ${$("#fpnames").children.length} footprint`;
+}
+$("#fpq").oninput = $("#fponly").onchange = fpFilter;
+function fpBounds() {
+  const r = fpData, both = [0, 1, 2, 3].map(i => (i < 2 ? Math.min : Math.max)(r.before.bounds[i], r.after.bounds[i]));
+  return [both[0] - 1, both[1] - 1, both[2] - both[0] + 2, both[3] - both[1] + 2];    // x, y, en, boy
+}
+function fpPaint() {                              // iki görünüm aynı ölçek ve yakınlıkta
+  if (!fpData) return;
+  const box = fpZoom || fpBounds(), c = k => fpData.colors[k] || "none", w = Math.max(box[2], box[3]) / 300;
+  for (const side of ["before", "after"]) {
+    const svg = $("#fp" + side), f = fpData[side], seen = (kind, i) => !fpHidden.has(f.layers[kind][i]);
+    svg.replaceChildren(); svg.setAttribute("viewBox", box.join(" "));
+    f.polys.forEach(([pts, fill, line], i) => seen("polys", i) && shape(svg, "polygon", {points: pts.join(" "), fill: fill ? c(fill) : "none", stroke: c(line || fill), "stroke-width": w / 2}));
+    f.lines.forEach(([a, b, col], i) => seen("lines", i) && shape(svg, "line", {x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: c(col), "stroke-width": w}));
+    f.circles.forEach(([p, r, col], i) => seen("circles", i) && shape(svg, "circle", {cx: p[0], cy: p[1], r, fill: "none", stroke: c(col), "stroke-width": w}));
+    if (!fpHidden.has("pins")) for (const [p, n, room] of f.pins) shape(svg, "text", {x: p[0], y: p[1], "font-size": room * .6, fill: "#fff", stroke: "#000", "stroke-width": w / 3, "paint-order": "stroke", "text-anchor": "middle", "dominant-baseline": "central"}, n);
+    for (const i of fpSel[side]) { const sh = fpData[side + "_shapes"][i]; if (sh) shape(svg, "polyline", {points: sh.pts.join(" "), fill: "none", stroke: "#00e5ff", "stroke-width": w * 2.5}); }
+  }
+  const after = $("#fpafter");
+  fpData.mark_points.forEach((pts, i) => { const colour = FP_LAYERS.find(([key]) => !fpHidden.has(key) && fpMarkLayers(fpData.marks[i]).includes(key))?.[2];
+    if (colour) shape(after, "polygon", {points: pts.join(" "), fill: colour, stroke: i === fpSel.mark ? "#00e5ff" : "none", "stroke-width": w * 2}); });
+  fpData.copy_points.forEach((pts, i) => fpEdit().copies[i]?.group === fpSel.group && shape(after, "polyline", {points: pts.join(" "), fill: "none", stroke: "#00e5ff", "stroke-width": w * 1.5, "stroke-dasharray": w * 4}));
+  const picked = fpSel.mark === null ? null : fpData.marks[fpSel.mark];
+  if (picked) { const k = (fpZoom || fpBounds())[2] / 90;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]])
+      shape(after, "rect", {class: "handle", x: picked.x + sx * picked.size / 2 - k / 2, y: picked.y + sy * picked.size / 2 - k / 2, width: k, height: k, fill: "#fff", stroke: "#0077aa", "stroke-width": w, style: `cursor:${sx === sy ? "nwse" : "nesw"}-resize`}); }
+  $("#fpsize").disabled = $("#fpangle").disabled = fpSel.mark === null && fpSel.group === null;
+  $("#fplayerbtn").disabled = fpSel.mark === null;
+}
+async function fpShow(name, fresh) {
+  if (name !== fpName) { fpNoSel(); fpZoom = null; }
+  fpName = name;
+  const body = fpBody(); if (fresh) delete body.drawings;
+  const r = await api("/api/fp/show", body); if (name !== fpName) return;
+  fpData = r; if (fresh) $("#fpdrawings").checked = r.drawings;
+  [...$("#fpnames").children].forEach(li => li.classList.toggle("sel", li.title === name));
+  fpMark(name, r.issues);
+  $("#fptitle").textContent = `${name}  (${fpList.names.indexOf(name) + 1}/${fpList.names.length})`;
+  $("#fpissues").replaceChildren(...badges(r.issues)); $("#fpafterissues").replaceChildren(...badges(r.after_issues));
+  if (!fpEdit().attr) {
+    $("#fpkind").value = r.chosen_attr.find(a => a === "smd" || a === "through_hole") || "";
+    for (const box of $("#fpflags").querySelectorAll("input")) box.checked = r.file_attr.includes(box.value);
+  }
+  $("#fpfileattr").textContent = "Dosyada: " + (r.file_attr.join(" ") || "yok");
+  if (!$("#fplayer").options.length) $("#fplayer").replaceChildren(...r.copy_layers.map(l => el("option", l, {value: l})));
+  $("#fpshiftrow").hidden = !r.shift; $("#fpshifttext").textContent = r.shift ? ` (${r.shift})` : "";
+  $("#fpsave").disabled = !r.changed; $("#fpundo").disabled = !r.can_undo;
+  const at = fpList.names.indexOf(name); $("#fpprev").disabled = at <= 0; $("#fpskip").disabled = at < 0 || at >= fpList.names.length - 1;
+  $("#fpmsg").textContent = r.outside ? "3D model: " + r.outside : ""; fpPaint();
+}
+const fpRun = fn => withBusy(fn).catch(e => $("#fpmsg").textContent = e.message);
+const fpRedo = () => fpRun(() => fpShow(fpName));
+function fpPoint(e) { const svg = e.currentTarget, p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; }
+const fpSnap = v => Math.round(v * 20) / 20;       // 0,05 mm
+function fpNear([x, y], pts, reach) {              // noktaya yakın çizgi dizisi mi
+  return pts.slice(1).some((b, i) => { const a = pts[i], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy) <= reach; });
+}
+const fpMarkLayers = m => m.layers?.length ? m.layers : ["F.SilkS"];
+const fpMarkAt = p => fpData.marks.findIndex(m => fpMarkLayers(m).some(l => !fpHidden.has(l)) && Math.abs(p[0] - m.x) <= m.size / 2 && Math.abs(p[1] - m.y) <= m.size / 2);
+let fpLastLayers = ["F.SilkS"];
+function fpAskLayers(chosen, done) {               // küçük pencere: işaretin katmanları
+  const dlg = $("#fpmarkdlg"), name = fpName;
+  $("#fpmarklayers").replaceChildren(...fpData.copy_layers.map(l => { const label = el("label"), box = el("input", undefined, {type: "checkbox", value: l}); box.checked = chosen.includes(l); label.append(box, el("span", " " + l)); return label; }));
+  dlg.returnValue = "";
+  dlg.onclose = () => { const layers = [...dlg.querySelectorAll("input:checked")].map(b => b.value);
+    if (dlg.returnValue !== "ok" || name !== fpName || !layers.length) return;
+    fpLastLayers = layers; for (const l of layers) { fpHidden.delete(l); const box = document.querySelector(`[data-layer="${l}"]`); if (box) box.checked = true; }
+    done(layers); fpRedo(); };
+  dlg.showModal();
+}
+function fpChangeLayers() {
+  const i = fpSel.mark; if (i === null || i === undefined) return;
+  fpAskLayers(fpMarkLayers(fpData.marks[i]), layers => { fpEdit().marks = fpData.marks.map((m, k) => k === i ? {...m, layers} : m); });
+}
+const fpHit = (side, p) => fpData[side + "_shapes"].findIndex((sh, i) => !fpHidden.has(sh.layer) && !(side === "after" && fpEdit().deleted.includes(i)) && fpNear(p, sh.pts, (fpZoom || fpBounds())[2] / 60));
+function fpDown(e) {
+  if (!fpData) return;
+  const side = e.currentTarget.id.slice(2), p = fpPoint(e);
+  e.currentTarget.setPointerCapture(e.pointerId);
+  if (e.button !== 0) { fpDrag = {kind: "pan", x: e.clientX, y: e.clientY, box: [...(fpZoom || fpBounds())]}; return; }
+  if (side === "after") {
+    const edit = fpEdit();
+    if (fpTool) { const mark = {kind: fpTool, x: fpSnap(p[0]), y: fpSnap(p[1]), size: +$("#fpsize").value || 1, angle: +$("#fpangle").value}; fpTool = ""; fpTools();
+      return fpAskLayers(fpLastLayers, layers => { edit.marks = [...fpData.marks, {...mark, layers}]; fpNoSel(); fpSel.mark = edit.marks.length - 1; }); }
+    const picked = fpSel.mark === null ? null : fpData.marks[fpSel.mark], reach = (fpZoom || fpBounds())[2] / 90;
+    if (picked && [-1, 1].some(sx => [-1, 1].some(sy => Math.abs(p[0] - picked.x - sx * picked.size / 2) <= reach && Math.abs(p[1] - picked.y - sy * picked.size / 2) <= reach))) {
+      fpDrag = {kind: "size", size: picked.size, pts: fpData.mark_points[fpSel.mark]}; return; }       // köşesinden boyutlandırma
+    const m = fpMarkAt(p);
+    if (m >= 0) { fpNoSel(); fpSel.mark = m; $("#fpsize").value = fpData.marks[m].size; $("#fpangle").value = fpData.marks[m].angle; fpDrag = {kind: "mark", from: p, start: {...fpData.marks[m]}}; return fpPaint(); }
+    const c = fpData.copy_points.findIndex(pts => fpNear(p, pts, (fpZoom || fpBounds())[2] / 60));
+    if (c >= 0) { const group = edit.copies[c].group, first = edit.copies[c]; fpNoSel(); fpSel.group = group; $("#fpsize").value = first.scale; $("#fpangle").value = first.angle;
+      fpDrag = {kind: "group", from: p, start: edit.copies.map(x => ({...x}))}; return fpPaint(); }
+  }
+  const hit = fpHit(side, p), set = fpSel[side];
+  if (!e.shiftKey) fpNoSel();
+  const sel = fpSel[side];
+  if (hit >= 0) sel.has(hit) ? sel.delete(hit) : sel.add(hit);
+  else fpDrag = {kind: "box", side, from: p, to: p};
+  fpPaint();
+}
+function fpMove(e) {
+  if (!fpDrag) return;
+  if (fpDrag.kind === "pan") {
+    const [x, y, w, h] = fpDrag.box, k = Math.max(w / e.currentTarget.clientWidth, h / e.currentTarget.clientHeight);
+    fpZoom = [x - (e.clientX - fpDrag.x) * k, y - (e.clientY - fpDrag.y) * k, w, h]; return fpPaint();
+  }
+  const p = fpPoint(e), dx = p[0] - fpDrag.from?.[0], dy = p[1] - fpDrag.from?.[1], edit = fpEdit();
+  if (fpDrag.kind === "box") { fpDrag.to = p; fpPaint(); shape(e.currentTarget, "rect", {x: Math.min(fpDrag.from[0], p[0]), y: Math.min(fpDrag.from[1], p[1]), width: Math.abs(dx), height: Math.abs(dy), fill: "none", stroke: "#00e5ff", "stroke-width": (fpZoom || fpBounds())[2] / 400}); }
+  else if (fpDrag.kind === "size") {
+    const m = fpData.marks[fpSel.mark], size = Math.min(20, Math.max(.2, fpSnap(2 * Math.max(Math.abs(p[0] - m.x), Math.abs(p[1] - m.y))))), k = size / fpDrag.size;
+    edit.marks = fpData.marks.map((old, i) => i === fpSel.mark ? {...m, size} : old); fpData.marks = edit.marks;
+    fpData.mark_points[fpSel.mark] = fpDrag.pts.map(([x, y]) => [m.x + (x - m.x) * k, m.y + (y - m.y) * k]); $("#fpsize").value = size; fpPaint();
+  } else if (fpDrag.kind === "mark") {
+    const m = {...fpDrag.start, x: fpSnap(fpDrag.start.x + dx), y: fpSnap(fpDrag.start.y + dy)};
+    edit.marks = fpData.marks.map((old, i) => i === fpSel.mark ? m : old);
+    fpData.marks = edit.marks; fpData.mark_points[fpSel.mark] = fpData.mark_points[fpSel.mark].map(q => [q[0] + m.x - (fpDrag.last || fpDrag.start).x, q[1] + m.y - (fpDrag.last || fpDrag.start).y]); fpDrag.last = m; fpPaint();
+  } else if (fpDrag.kind === "group") {
+    edit.copies = fpDrag.start.map(c => c.group === fpSel.group ? {...c, dx: fpSnap(c.dx + dx), dy: fpSnap(c.dy + dy)} : c);
+    if (!fpDrag.busy) { fpDrag.busy = true; const drag = fpDrag; fpShow(fpName).finally(() => drag.busy = false); }
+  }
+}
+function fpUp() {
+  const drag = fpDrag; fpDrag = null; if (!drag || drag.kind === "pan") return;
+  if (drag.kind === "box") {
+    const [x0, x1] = [drag.from[0], drag.to[0]].sort((a, b) => a - b), [y0, y1] = [drag.from[1], drag.to[1]].sort((a, b) => a - b);
+    fpData[drag.side + "_shapes"].forEach((sh, i) => { if (!fpHidden.has(sh.layer) && sh.pts.every(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1)) fpSel[drag.side].add(i); });
+    return fpPaint();
+  }
+  fpRedo();
+}
+function fpDelete() {
+  const edit = fpEdit();
+  if (fpSel.mark !== null) edit.marks = fpData.marks.filter((_m, i) => i !== fpSel.mark);
+  else if (fpSel.group !== null) edit.copies = edit.copies.filter(c => c.group !== fpSel.group);
+  else if (fpSel.after.size) edit.deleted = [...new Set([...edit.deleted, ...fpSel.after])];
+  else return;
+  fpNoSel(); fpRedo();
+}
+function fpCopy() {
+  const from = [...fpSel.before]; if (!from.length) return $("#fpmsg").textContent = "Önce soldaki çizimden şekil seç.";
+  const edit = fpEdit(), group = Math.max(0, ...edit.copies.map(c => c.group)) + 1;
+  edit.copies = [...edit.copies, ...from.map(src => ({src, layer: $("#fplayer").value, group, dx: 0, dy: 0, scale: 1, angle: 0}))];
+  fpNoSel(); fpSel.group = group; $("#fpsize").value = 1; $("#fpangle").value = 0; fpRedo();
+}
+function fpChangeSize() {                          // seçili işaretin boyu/açısı ya da seçili kopyanın ölçeği/açısı
+  const edit = fpEdit(), size = +$("#fpsize").value, angle = +$("#fpangle").value; if (!(size > 0)) return;
+  if (fpSel.mark !== null) edit.marks = fpData.marks.map((m, i) => i === fpSel.mark ? {...m, size, angle} : m);
+  else if (fpSel.group !== null) edit.copies = edit.copies.map(c => c.group === fpSel.group ? {...c, scale: size, angle} : c);
+  else return;
+  fpRedo();
+}
+const fpTools = () => document.querySelectorAll("[data-mark]").forEach(b => b.classList.toggle("primary", b.dataset.mark === fpTool));
+document.querySelectorAll("[data-mark]").forEach(b => b.onclick = () => { fpTool = fpTool === b.dataset.mark ? "" : b.dataset.mark; fpTools(); });
+$("#fplayers").replaceChildren(...FP_LAYERS.map(([key, text, colour]) => {
+  const box = el("input", undefined, {type: "checkbox", checked: true}), swatch = el("i"), label = el("label"); box.dataset.layer = key; swatch.style.background = colour;
+  box.onchange = () => { box.checked ? fpHidden.delete(key) : fpHidden.add(key); fpPaint(); };
+  label.append(swatch, box, el("span", text)); return label; }));
+const fpShowLayers = on => { for (const box of document.querySelectorAll("[data-layer]")) { box.checked = on; on ? fpHidden.delete(box.dataset.layer) : fpHidden.add(box.dataset.layer); } fpPaint(); };
+$("#fpall").onclick = () => fpShowLayers(true); $("#fpnone").onclick = () => fpShowLayers(false);
+for (const svg of [$("#fpbefore"), $("#fpafter")]) {
+  svg.onpointerdown = fpDown; svg.onpointermove = fpMove; svg.onpointerup = fpUp; svg.oncontextmenu = e => e.preventDefault();
+  svg.addEventListener("wheel", e => { if (!fpData) return; e.preventDefault(); const [x, y, w, h] = fpZoom || fpBounds(), [px, py] = fpPoint(e), k = e.deltaY < 0 ? .8 : 1.25;
+    fpZoom = [px - (px - x) * k, py - (py - y) * k, w * k, h * k]; fpPaint(); }, {passive: false});
+}
+for (const dlg of [$("#fpdlg"), $("#fpmarkdlg")]) {
+  dlg.oncontextmenu = dlg.ondragstart = dlg.onselectstart = e => { if (!e.target.closest?.("input")) e.preventDefault(); };
+}
+for (const svg of [$("#fpbefore"), $("#fpafter")]) svg.onmousedown = e => { e.preventDefault(); svg.focus({preventScroll: true}); };      // odak çizime geçer: Delete, Ctrl+C/V kutuda kalmaz
+$("#fpdlg").addEventListener("keydown", e => {
+  if (e.target.matches("input:not([type=checkbox], [type=radio]), select")) return;      // yazı kutusunda tuşlar kutunundur
+  if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); fpDelete(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === "c") fpSel.before.size && ($("#fpmsg").textContent = "Kopyalandı; Ctrl+V ile öneriye yapıştır.");
+  else if (e.ctrlKey && e.key.toLowerCase() === "v") { e.preventDefault(); fpCopy(); }
+});
+$("#fpfit").onclick = () => { fpZoom = null; fpPaint(); };
+$("#fpafter").ondblclick = e => { if (!fpData) return; const i = fpMarkAt(fpPoint(e)); if (i >= 0) { fpNoSel(); fpSel.mark = i; fpPaint(); fpChangeLayers(); } };
+$("#fplayerbtn").onclick = fpChangeLayers;
+$("#fpdel").onclick = fpDelete; $("#fpcopy").onclick = fpCopy;
+$("#fpreset").onclick = () => { delete fpEdits[fpName]; fpNoSel(); fpRedo(); };
+$("#fpsize").onchange = $("#fpangle").onchange = fpChangeSize;
+$("#fpwrl").onclick = () => fpRun(async () => {
+  const r = await api("/api/fp/wrl", {}), say2 = t => $("#fpmsg").textContent = t;
+  if (!r.todo.length) return say2("Tüm STEP modellerinin WRL dosyası mevcut.");
+  if (!r.cli) return say2("kicad-cli bulunamadı; WRL üretilemiyor.");
+  if (!confirm(`${r.todo.length} STEP modelinden WRL üretilsin mi? Dosyalar STEP'lerin yanına eklenir.`)) return;
+  const failed = [];
+  for (const [i, step] of r.todo.entries()) {
+    if (!$("#fpdlg").open) return;                  // pencere kapatıldı: kalanlar üretilmez
+    say2(`WRL üretiliyor: ${i + 1}/${r.todo.length}`);
+    try { await api("/api/fp/wrl", {step}); } catch (e) { failed.push(e.message); }
+  }
+  await fpShow(fpName); say2(failed.length ? "Bazıları üretilemedi: " + failed.join("; ") : "WRL dosyaları üretildi."); await fpWrlButton();
+});
+$("#review").onclick = () => run("Footprint listesi okunuyor…", async () => {
+  fpList = await api("/api/fp/list", {}); say("Hazır.");
+  $("#fpfolder").textContent = fpList.folder; fpEdits = {}; fpName = ""; fpData = null;
+  const radio = (value, text) => { const l = el("label"), i = el("input", undefined, {type: "radio", name: "fpdens", value}); i.checked = value === fpList.density; i.onchange = fpOption; l.append(i, el("span", " " + text)); return l; };
+  $("#fpdensity").replaceChildren(el("span", "Kart yoğunluğu"), radio("", "Mevcut courtyard'ı koru"), ...fpList.density_labels.map(([k, t]) => radio(k, t)));
+  const FLAGS = ["Yalnız kartta (şemada yok)", "Konum dosyasına alma", "BOM'a alma", "Courtyard zorunluluğu yok", "Dizilmeyecek (DNP)"];
+  $("#fpflags").replaceChildren(...fpList.flags.map((f, i) => { const l = el("label"), box = el("input", undefined, {type: "checkbox", value: f}); box.onchange = fpAttr; l.append(box, el("span", " " + (FLAGS[i] || f))); return l; }));
+  fpIssues = {}; $("#fpq").value = ""; $("#fponly").checked = false;
+  $("#fpnames").replaceChildren(...fpList.names.map(n => el("li", n, {title: n, tabIndex: 0})));
+  $("#fpdlg").showModal();
+  fpFilter(); if (!fpList.names.length) return $("#fpmsg").textContent = "Footprint bulunamadı.";
+  const want = saved ? String((partFields || {}).Footprint || "").split(":").pop().trim().toLocaleLowerCase("tr") : "";   // açık parçanın footprint'i ile açılır
+  const first = fpList.names.find(n => n.toLocaleLowerCase("tr") === want) || fpList.names[0];
+  await fpShow(first, true);
+  [...$("#fpnames").children].find(li => li.title === first)?.scrollIntoView({block: "nearest"});
+  await fpCheckAll();
+});
+const fpWrlButton = async () => $("#fpwrl").hidden = !(await api("/api/fp/wrl", {})).todo.length;   // yalnız eksik WRL varsa
+async function fpCheckAll(force) {
+  const list = fpList;                            // diğerlerinin durum rengi arkada dolar
+  for (let i = 0; i < list.names.length; i += 16) {      // parti parti: liste dolarken görünür, parti içi çekirdeklere dağılır
+    if (list !== fpList || !$("#fpdlg").open) break;
+    const r = await api("/api/fp/check", {names: list.names.slice(i, i + 16), force: force && i === 0});
+    if (list === fpList) for (const [n, issues] of Object.entries(r.issues)) fpMark(n, issues);
+  }
+  await fpWrlButton();                             // analizden sonra: dosyalar ikinci kez okunmaz
+}
+$("#fpagain").onclick = () => fpRun(async () => {                // dosyalar dışarıda (KiCad) değiştiyse: hepsi baştan okunur
+  if (Object.values(fpEdits).some(e => e.marks || e.attr || e.deleted.length || e.copies.length) && !confirm("Kaydedilmemiş elle düzenlemeler atılacak. Devam edilsin mi?")) return;
+  fpEdits = {}; fpNoSel();
+  const keep = fpName; fpList = await api("/api/fp/list", {}); fpIssues = {};
+  $("#fpnames").replaceChildren(...fpList.names.map(n => el("li", n, {title: n, tabIndex: 0})));
+  fpFilter(); if (!fpList.names.length) return $("#fpmsg").textContent = "Footprint bulunamadı.";
+  await fpCheckAll(true);
+  await fpShow(fpList.names.includes(keep) ? keep : fpList.names[0], true);
+});
+$("#fpnames").onclick = e => { const li = e.target.closest("li"); if (li) fpRun(() => fpShow(li.title, true)); };
+$("#fpnames").onkeydown = e => {
+  const li = e.target.closest("li"), to = li && ({ArrowDown: li.nextElementSibling, ArrowUp: li.previousElementSibling}[e.key]);
+  if (to) { e.preventDefault(); to.focus(); fpRun(() => fpShow(to.title, true)); }
+};
+function fpOption() { fpEdit().deleted = []; fpNoSel(); fpRedo(); }
+function fpAttr() { fpEdit().attr = {kind: $("#fpkind").value, flags: [...$("#fpflags").querySelectorAll("input:checked")].map(i => i.value)}; fpOption(); }
+$("#fpkind").onchange = fpAttr;
+$("#fpdrawings").onchange = $("#fpshift").onchange = fpOption;
+$("#fpskip").onclick = () => { const next = fpList.names[fpList.names.indexOf(fpName) + 1]; if (next) fpRun(() => fpShow(next, true)); };
+$("#fpprev").onclick = () => { const prev = fpList.names[fpList.names.indexOf(fpName) - 1]; if (prev) fpRun(() => fpShow(prev, true)); };
+$("#fpsave").onclick = () => fpRun(async () => { $("#fpmsg").textContent = "Kaydediliyor…"; const r = await api("/api/fp/save", fpBody()); delete fpEdits[fpName]; fpNoSel(); await fpShow(fpName, true); $("#fpmsg").textContent = r.written ? "Kaydedildi (yedek: .bak). KiCad açıksa footprint kütüphanesini yeniden yükle." : "Değişiklik yok."; });
+$("#fpundo").onclick = () => fpRun(async () => { await api("/api/fp/undo", {name: fpName}); delete fpEdits[fpName]; fpNoSel(); await fpShow(fpName, true); $("#fpmsg").textContent = "Geri alındı."; });
+$("#fpclose").onclick = () => $("#fpdlg").close();
+$("#version").onclick = () => run("Sürüm denetleniyor…", async () => { const r = await api("/api/version", {});
+  report("Güncelleme denetimi", [`Kurulu sürüm: ${r.current}`, `En yeni sürüm: ${r.latest}`, r.update_available ? "Güncelleme: " + r.update : "Program güncel."]); say("Hazır."); });
+$("#editadd").onclick = addField; $("#distadd").onclick = addDist; $("#editundo").onclick = dropEdits;
+$("#clear").onclick = async () => (await leaveOk()) && location.reload();       // ekran ve arama birikimi sıfırlanır; hiçbir şey yazılmaz
+$("#aslist").onclick = () => { const query = $("#q").value.trim(); if (!query) return say("Önce aranacak parçayı yaz.");
+  run("Liste alınıyor…", async () => { showCandidates((await api("/api/search", {query, list: true, distributor: $("#mode").value})).candidates); say("Listeden bir satır seç."); }); };
+$("#bomlib").onclick = () => bomRun(async () => {
+  bomSay("BOM inceleniyor…");
+  const body = {id: bom && bom.id, mpn: $("#bommpn").value, dk: $("#bomdk").value};
+  const p = await api("/api/bom/libplan", body);
+  if (!confirm(`${p.unique_parts} parça bulundu, ${p.already_in_library} tanesi zaten var. ${p.this_call_would_process} parça "${p.library}" kütüphanesine eklenecek. Başlansın mı?`)) return bomSay("Vazgeçildi.");
+  await api("/api/bom/librun", body); $("#bom").close();
+  const stop = cancelButton(() => { stop.disabled = true; api("/api/bom/libstop", {}); });
+  let r;
+  try {
+    do { await new Promise(ok => setTimeout(ok, 700)); r = await api("/api/bom/libstatus", {}); say(`Kütüphaneye ekleniyor: ${r.current} (${r.done + 1}/${r.total})`); } while (r.running);
+  } finally { stop.remove(); }
+  await load(); report("BOM'dan kütüphane", r.lines); say("Hazır."); });
+function setTheme(theme) {                         // ay: koyu temaya geç, güneş: açığa dön
+  document.documentElement.dataset.theme = theme === "dark" ? "dark" : "";
+  const name = theme === "dark" ? "Açık tema" : "Koyu tema"; $("#theme").title = name; $("#theme").setAttribute("aria-label", name);
+}
+$("#theme").onclick = () => { const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; setTheme(next);
+  api("/api/settings", {values: {web_theme: next}}).catch(e => say(e.message)); };
+api("/api/library").then(r => setTheme(r.theme)).catch(() => {});
+document.querySelectorAll(".split").forEach(s=>s.onpointerdown=e=>{
+  const main=$("main"), panel=+s.dataset.dir>0?s.previousElementSibling:s.nextElementSibling, start=panel.offsetWidth, x=e.clientX;
+  s.setPointerCapture(e.pointerId);
+  s.onpointermove=ev=>main.style.setProperty(s.dataset.var, Math.min(620,Math.max(160,start+(ev.clientX-x)*s.dataset.dir))+"px");
+  s.onpointerup=()=>s.onpointermove=null;
+});
+run("Yükleniyor…", async () => { await startLanguage(); await load(); say("Hazır.");
+  const start = new URLSearchParams(location.search);       // ki-supply --part NUMARA [--mode only-X]: açılır açılmaz aranır
+  if (start.get("part")) { $("#q").value = start.get("part"); if ([...$("#mode").options].some(o => o.value === start.get("mode"))) $("#mode").value = start.get("mode"); $("#search").requestSubmit(); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+name: release
+
+# v1.0.0 gibi bir etiket atılınca: testler -> PyPI paketi -> Windows/Linux hazır dosyaları (GitHub Releases).
+# PyPI yayını "pypi" ortamında yapılır; ortama GitHub'da zorunlu onaylayıcı eklenirse her yayın onay bekler.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python -m pytest
+
+  pypi:
+    needs: [test, binaries]       # hazır dosyalar derlenip duman testinden geçmeden PyPI'a yayın yapılmaz
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read           # özel depoda checkout için gerekli (permissions verilince varsayılan kalkar)
+      id-token: write          # trusted publishing: şifre ya da token gerekmez
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  binaries:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            tag: windows-x64
+            ext: .exe
+          - os: ubuntu-22.04
+            tag: linux-x64
+            ext: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e . pyinstaller
+      - name: Arayüz
+        run: python packaging/build.py gui
+      - name: MCP sunucusu
+        run: python packaging/build.py mcp
+      - name: Komut satırı
+        run: python packaging/build.py cli
+      - name: Duman testi (komut satırı dosyası)
+        shell: bash
+        run: |
+          export KI_SUPPLY_CONFIG_DIR="$RUNNER_TEMP/kcfg"
+          "dist/ki-supply-cli${{ matrix.ext }}" --version
+          "dist/ki-supply-cli${{ matrix.ext }}" doctor
+          "dist/ki-supply-mcp${{ matrix.ext }}" --version
+      - name: Duman testi (MCP dosyası açılıyor mu)
+        shell: bash
+        run: |
+          KI_SUPPLY_CONFIG_DIR="$RUNNER_TEMP/kcfg" "dist/ki-supply-mcp${{ matrix.ext }}" --config
+      - name: Duman testi (arayüz açılıyor mu, Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb
+          export KI_SUPPLY_CONFIG_DIR="$RUNNER_TEMP/kcfg"
+          set +e
+          xvfb-run -a timeout 8 dist/ki-supply
+          [ $? -eq 124 ]        # 124: 8 sn boyunca çökmeden çalıştı
+      - name: Adlandır
+        shell: bash
+        run: |
+          mkdir out
+          cp "dist/ki-supply${{ matrix.ext }}" "out/ki-supply-${{ matrix.tag }}${{ matrix.ext }}"
+          cp "dist/ki-supply-mcp${{ matrix.ext }}" "out/ki-supply-mcp-${{ matrix.tag }}${{ matrix.ext }}"
+          cp "dist/ki-supply-cli${{ matrix.ext }}" "out/ki-supply-cli-${{ matrix.tag }}${{ matrix.ext }}"
+          python packaging/build.py license out/LICENSE_GEOS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ki-supply-${{ matrix.tag }}
+          path: out/*
+          retention-days: 1
+
+  github-release:
+    needs: binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true

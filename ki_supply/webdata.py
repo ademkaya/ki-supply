@@ -1,0 +1,290 @@
+# -*- coding: utf-8 -*-
+"""Web arayüzünün verileri: stok ve fiyat kademeleri, muadil parçalar, ayarlar. Sunucudan bağımsız."""
+import csv
+import os
+import re
+from urllib.parse import quote
+
+from . import core, ops, service, webbrowsers
+from .translate import I18N_ROWS
+
+SECRETS = ("mouser_key", "dk_id", "dk_secret", "farnell_key", "tme_token", "tme_secret")
+BOOLS = ("lcsc_enabled", "easyeda_enabled", "easyeda_ask")
+_HOST = r"[a-z0-9-]+(\.[a-z0-9-]+)+"           # adres olarak kullanılan alanlar: yalnız alan adı
+TEXTS = {"currency": r"[A-Z]{3}", "dk_site": r"[A-Z]{2}", "mouser_site": _HOST, "farnell_store": _HOST, "lang": r"tr|en|de", "web_theme": r"light|dark"}
+
+
+def _number(value):
+    try:
+        return int(float(str(value).replace(",", "")))
+    except (TypeError, ValueError):
+        return None
+
+
+def _rows(items, qkey, pkey, unit=""):
+    out = {}
+    for q, p in core._breaks(items, qkey, pkey):
+        text = core.clean(str(p)) if p not in (None, "") else ""
+        if text:
+            out[q] = text + (f" {unit}" if unit and not any(not (c.isdigit() or c in " .,") for c in text) else "")
+    return [[q, out[q]] for q in sorted(out)]
+
+
+def offers(res, currency):
+    """{dağıtıcı: {stock, breaks, status}} — arama yanıtından; yanıt vermeyen dağıtıcı listede yok."""
+    out = {}
+    m, d, fa, tm, lc = (res.get(k) for k in ("mouser", "dk", "farnell", "tme", "lcsc"))
+    if m:
+        out["Mouser"] = {"stock": _number(m.get("AvailabilityInStock") or 0), "breaks": _rows(m.get("PriceBreaks"), "Quantity", "Price"),
+                         "status": core.clean(m.get("LifecycleStatus"))}
+    if d:
+        chosen = core.choose_variation(d)
+        variations = d.get("ProductVariations") or [{}]
+        var = next((v for v in variations if core.clean(v.get("DigiKeyProductNumber")) == chosen), variations[0])
+        out["Digikey"] = {"stock": _number(d.get("QuantityAvailable")),
+                          "breaks": _rows(var.get("StandardPricing"), "BreakQuantity", "UnitPrice", currency),
+                          "status": core.clean((d.get("ProductStatus") or {}).get("Status"))}
+    if fa:
+        out["Farnell"] = {"stock": _number((fa.get("stock") or {}).get("level")), "breaks": _rows(fa.get("prices"), "from", "cost", currency),
+                          "status": core.clean(fa.get("productStatus"))}
+    if tm:
+        out["TME"] = {"stock": _number(tm.get("_stock")), "breaks": _rows(tm.get("_prices"), "amount", "price", tm.get("_currency") or currency),
+                      "status": ", ".join(tm.get("product_status") or [])}
+    if lc:
+        out["LCSC"] = {"stock": _number(lc.get("stockNumber")), "breaks": _rows(lc.get("productPriceList"), "ladder", "usdPrice", "USD"),
+                       "status": core.clean(lc.get("productCycle"))}
+    return out
+
+
+_SECTIONS = {"MOUSER": "Mouser", "DIGI-KEY": "Digikey", "FARNELL": "Farnell", "TME": "TME", "LCSC": "LCSC"}
+
+
+def saved_status(text):
+    """Kayıtlı 'stok ve teknik bilgi' metninden verinin tarihi ve dağıtıcı başına yaşam döngüsü durumu."""
+    at = re.search(r"^Son güncelleme:\s*(.+)$", text or "", re.M)
+    status, dist = {}, None
+    for line in (text or "").splitlines():
+        dist = _SECTIONS.get(line.strip(), dist)
+        found = re.match(r"(Yaşam döngüsü|Durum)\s*:\s*(.+)$", line)
+        if found and dist and found.group(2).strip() != "-":
+            status[dist] = found.group(2).strip()
+    return {"at": at.group(1).strip() if at else "", "status": status}
+
+
+def _link(url):
+    url = str(url or "").strip()
+    url = "https:" + url if url.startswith("//") else url
+    return url if url.startswith(("https://", "http://")) else ""
+
+
+def alternatives(api, res, mpn):
+    """(liste, uyarı). Mouser'ın "önerilen yedek" alanı ve Digi-Key'in muadil sorgusu. Bulunamayan hata değildir."""
+    out, note = [], ""
+    suggested = core.clean((res.get("mouser") or {}).get("SuggestedReplacement"))
+    if suggested:
+        out.append({"source": "Mouser", "mpn": suggested, "type": "Önerilen yedek", "maker": "", "description": "",
+                    "stock": None, "price": "", "url": ""})
+    if api.dk_ok and mpn:
+        try:
+            headers = api._dk_headers()
+            api._throttle("dk", api.DK_GAP)
+            r = api.http.get(f"{api.DK_BASE}/{quote(mpn, safe='')}/substitutions", headers=headers, timeout=core.HTTP_TIMEOUT)
+            if r.status_code == 200:
+                for s in (r.json().get("ProductSubstitutes") or [])[:30]:
+                    out.append({"source": "Digi-Key", "mpn": core.clean(s.get("ManufacturerProductNumber")),
+                                "type": core.clean(s.get("SubstituteType")), "maker": core.clean((s.get("Manufacturer") or {}).get("Name")),
+                                "description": core.clean(s.get("Description")), "stock": _number(s.get("QuantityAvailable")),
+                                "price": core.clean(str(s.get("UnitPrice") or "")), "url": _link(s.get("ProductUrl"))})
+            elif r.status_code != 404:
+                note = f"Digi-Key muadil sorgusu başarısız (HTTP {r.status_code})."
+        except Exception as e:  # noqa  (muadil listesi ek bilgidir: stok/fiyat yine gösterilir)
+            note = f"Digi-Key muadil sorgusu başarısız: {type(e).__name__}"
+    unique = {}
+    for a in out:                               # aynı parçanın farklı ambalajları tek satır; stoku bilinen tutulur
+        key = a["mpn"].upper()
+        if key not in unique or (unique[key]["stock"] is None and a["stock"] is not None):
+            unique[key] = a
+    return list(unique.values()), note
+
+
+RECORD = ("tur", "kaynak", "parca", "uretici", "tip", "stok", "fiyat", "durum", "aciklama", "url", "tarih")
+
+
+def _safe(value):
+    """Dağıtıcıdan gelen metin Excel'de formül olarak çalışmasın."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "'") else text
+
+
+def save_record(model_dir, symbol, offers_, alternatives_, at):
+    """Güncel stok, fiyat, durum ve muadilleri <3D klasörü>/<sembol>.csv olarak yazar. Yol, yazılamadıysa ''."""
+    path = ops._part_file(model_dir, symbol, ".csv")
+    if not path:
+        return ""
+    rows = [{"tur": "dagitici", "kaynak": name, "stok": o["stock"], "durum": o["status"],
+             "fiyat": " | ".join(f"{q}+: {p}" for q, p in o["breaks"]), "tarih": at} for name, o in offers_.items()]
+    rows += [{"tur": "muadil", "kaynak": a["source"], "parca": a["mpn"], "uretici": a["maker"], "tip": a["type"],
+              "stok": a["stock"], "fiyat": a["price"], "aciklama": a["description"], "url": a["url"], "tarih": at}
+             for a in alternatives_]
+    try:
+        core.os.makedirs(core.os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.DictWriter(f, RECORD, delimiter=";")
+            w.writeheader()
+            w.writerows({k: _safe(v) for k, v in row.items()} for row in rows)
+        return path
+    except OSError:
+        return ""
+
+
+def load_record(model_dir, symbol):
+    path = ops._part_file(model_dir, symbol, ".csv")
+    if not path or not core.os.path.isfile(path):
+        return None
+    out = {"at": "", "offers": {}, "alternatives": []}
+    try:
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f, delimiter=";"):
+                r = {k: (v or "")[1:] if (v or "").startswith("'") else (v or "") for k, v in row.items()}
+                out["at"] = r.get("tarih", "")
+                if r.get("tur") == "dagitici":
+                    breaks = [[int(q), p] for q, sep, p in (x.partition("+: ") for x in r["fiyat"].split(" | ")) if sep]
+                    out["offers"][r["kaynak"]] = {"stock": _number(r["stok"]), "breaks": breaks, "status": r["durum"]}
+                elif r.get("tur") == "muadil":
+                    out["alternatives"].append({"source": r["kaynak"], "mpn": r["parca"], "maker": r["uretici"], "type": r["tip"],
+                                                "description": r["aciklama"], "stock": _number(r["stok"]), "price": r["fiyat"],
+                                                "url": _link(r["url"])})
+    except (OSError, ValueError, KeyError, csv.Error):
+        return None
+    return out
+
+
+FOLDERS = ("pretty_dir", "model_dir")
+
+def browse(path):
+    """Klasör gezgini sayfanın içinde: alt klasörler ve dosya adları. path boşsa sürücüler (Windows) ya da kök."""
+    path = str(path or "").strip().strip('"')
+    if not path:
+        drives = [f"{c}:\\" for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if os.path.isdir(f"{c}:\\")]
+        return {"path": "", "parent": "", "dirs": drives or ["/"], "files": []}
+    try:
+        with os.scandir(path) as found:
+            entries = sorted(found, key=lambda e: e.name.lower())
+        dirs = [e.name for e in entries if e.is_dir() and not e.name.startswith((".", "$"))]
+        files = [e.name for e in entries if e.is_file()]
+    except OSError:
+        raise service.ServiceError("Klasör bulunamadı: " + path)
+    full = os.path.abspath(path)
+    up = os.path.dirname(full)
+    return {"path": full, "parent": "" if up == full else up, "dirs": dirs[:500], "files": files[:500]}
+
+
+def detect_folder(folder, name=""):
+    """Seçilen proje klasöründe ne var? Yalnız OKUR. Klasör boşsa etkin yerel kütüphane anlatılır (yoksa {})."""
+    folder = str(folder or "").strip().strip('"')
+    if not folder:
+        slot = ops.local_slot()
+        if not slot:
+            return {}
+        folder, name = slot["folder"], name or slot["name"]
+    if not os.path.isdir(folder):
+        raise service.ServiceError("Klasör bulunamadı: " + folder)
+    root = service.resolve_project_dir(folder, True)
+    names = sorted(service.library_names(root))
+    name = service.clean_library_name(name)
+    if not name and len(names) > 1 and root.name.lower() not in (n.lower() for n in names):
+        return {"folder": folder, "found": True, "names": names, "name": ""}
+    lay = service.project_layout(root, name or None)
+    part = lambda p: {"path": str(p), "exists": p.exists()}                      # noqa: E731
+    return {"folder": folder, "found": lay["library"].exists(), "names": names, "name": lay["name"],
+            **{k: part(lay[k]) for k in ("library", "pretty", "models")}}
+
+
+def set_folder(body):
+    """Yerel ya da varsayılan kütüphane klasörü (pencere programı, CLI ve MCP ile aynı işlem)."""
+    kind = str(body.get("kind") or "")
+    if kind == "detect":
+        return detect_folder(body.get("folder"), body.get("name"))
+    if kind == "drop_local":
+        return ops.remove_local_library_path(core.load_config())
+    folder = str(body.get("folder") or "").strip().strip('"')
+    if kind not in ("local", "default"):
+        raise service.ServiceError("Bilinmeyen klasör işlemi.")
+    if not folder or not os.path.isdir(folder):
+        raise service.ServiceError("Klasör bulunamadı: " + (folder or "(boş)"))
+    change = ops.set_local_library_path if kind == "local" else ops.set_default_library_path
+    out = change(core.load_config(), folder, str(body.get("name") or "").strip() or None, trusted=True)
+    if isinstance(out, dict) and out.get("error"):
+        raise service.ServiceError(str(out["error"]))
+    return out
+
+
+def translations(cfg):
+    lang = cfg.get("lang")
+    if lang not in ("en", "de"):
+        return {"lang": "tr", "rows": []}
+    return {"lang": lang, "rows": [[row[0], row[1 if lang == "en" else 2]] for row in I18N_ROWS]}
+
+
+def settings(cfg):
+    """Anahtarların DEĞERİ verilmez, yalnız girilmiş olup olmadığı."""
+    return {"keys": {k: bool(str(cfg.get(k) or "").strip()) for k in SECRETS},
+            "values": {**{k: bool(cfg.get(k)) for k in BOOLS}, **{k: str(cfg.get(k) or "") for k in TEXTS},
+                       "web_browser": str(cfg.get("web_browser") or ""), "dist_order": core.dist_order(cfg),
+                       "name_source": core.name_source(cfg)},
+            "browsers": list(webbrowsers.installed()),
+            "paths": {k: str(cfg.get(k) or "") for k in ("library", "pretty_dir", "model_dir")}}
+
+
+def save_settings(values):
+    """Yalnız izinli alanlar; boş anahtar eskisini korur. Hepsi geçerli değilse hiçbiri yazılmaz."""
+    if not isinstance(values, dict):
+        raise service.ServiceError("Ayar verisi okunamadı.")
+    change = {}
+    values = dict(values)
+    library = str(values.pop("library", "") or "").strip().strip('"')
+    if library == str(core.load_config().get("library") or ""):
+        library = ""
+    if library:
+        library = os.path.abspath(library)
+        if not library.lower().endswith(".kicad_sym") or not os.path.isdir(os.path.dirname(library)):
+            raise service.ServiceError("Sembol dosyası: var olan bir klasörde .kicad_sym dosyası olmalı.")
+        if core.is_kicad_file(library):
+            raise service.ServiceError("KiCad'in kendi kütüphanesi seçilemez; kendi dosyanı kullan.")
+    stem = os.path.splitext(library)[0]
+    fresh = {stem + ".pretty", stem + ".3dshapes"} if library else set()     # yeni kütüphanenin klasörleri kayıtta açılır
+    for key, value in values.items():
+        if key in SECRETS and isinstance(value, str):
+            if value.strip():
+                change[key] = value.strip()
+        elif key in BOOLS and isinstance(value, bool):
+            change[key] = value
+        elif key in TEXTS and isinstance(value, str) and re.fullmatch(TEXTS[key], value.strip()):
+            change[key] = value.strip()
+        elif key == "web_browser" and value in ("", webbrowsers.DEFAULT, *webbrowsers.installed()):
+            change[key] = value
+        elif key == "dist_order" and isinstance(value, list) and sorted(map(str, value)) == sorted(core.DIST_NAMES):
+            change[key] = value
+        elif key == "name_source" and value in (*core.DIST_NAMES, core.CUSTOM_NAME):
+            change[key] = value
+        elif key in FOLDERS and isinstance(value, str) and (not value.strip() or os.path.isdir(value.strip())
+                                                            or os.path.abspath(value.strip()) in fresh
+                                                            or value == core.load_config().get(key)):
+            change[key] = value.strip()
+        else:
+            raise service.ServiceError(f"Geçersiz ayar: {key}")
+    cfg = core.load_config()
+    if "model_dir" in change and change["model_dir"] != cfg.get("model_dir"):
+        cfg["model_var"] = ""                              # eski klasörün KiCad değişkeni yeni klasöre uymaz
+    for key in FOLDERS:
+        if change.get(key) and os.path.abspath(change[key]) in fresh:
+            os.makedirs(change[key], exist_ok=True)
+    if library:
+        if not os.path.exists(library):
+            root = core.SList([c for c in core.TEMPLATE_ROOT if not core.is_node(c, "symbol")])
+            with open(library, "x", encoding="utf-8", newline="\n") as f:
+                f.write(core.fmt(root, 0) + "\n")
+        change.update(library=library, default_project=os.path.dirname(library))
+    cfg.update(change)
+    core.save_config(cfg)
+    return settings(cfg)

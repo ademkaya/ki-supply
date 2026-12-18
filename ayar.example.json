@@ -1,0 +1,18 @@
+{
+  "mouser_key": "",
+  "dk_id": "",
+  "dk_secret": "",
+  "farnell_key": "",
+  "farnell_store": "de.farnell.com",
+  "lcsc_enabled": true,
+  "dk_site": "DE",
+  "currency": "EUR",
+  "mouser_site": "www.mouser.de",
+  "lang": "tr",
+  "library": "",
+  "pretty_dir": "",
+  "model_dir": "",
+  "model_var": "",
+  "easyeda_enabled": true,
+  "dist_order": ["Mouser", "Digikey", "LCSC", "Farnell"]
+}
