@@ -13,11 +13,12 @@ import secrets
 import shutil
 import sys
 import threading
+import time
 import urllib.parse
 import warnings
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import core, gui_args, ops, service, symbol_preview, webbom, webupdate, webbrowsers, webdata, webfootprint, weblib
+from . import core, gui_args, ops, service, symbol_preview, webbom, webpresence, webupdate, webbrowsers, webdata, webfootprint, weblib
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
 COLORS = {"fab": "#8d8d8d", "dwgs": "#a05a2c", "hole": "#ffffff", "pad": "#c83c3c", "cmts": "#3a5a9a", "body": "#6eaaff",
@@ -180,6 +181,7 @@ class Server(ThreadingHTTPServer):
         self.searches = {}                      # kimlik -> (sorgu, arama sonucu); kaydetme yalnız bunlardan yapılır
         self.write_lock = threading.Lock()
         self.boms = webbom.Boms()
+        self.presence = webpresence.Presence()        # açık tarayıcı sayfaları: hepsi kapanınca program kapanır
         self.update = webupdate.Update(self.write_lock)
         self.originals = {}                                    # footprint: oturumdaki ilk hâller (geri al)
         self.link_browser = None                # yalnız pencere modunda: dış bağlantıların açılacağı tarayıcı
@@ -347,6 +349,16 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), limit)) or b"{}")
         except ValueError:
             body = {}
+        if not isinstance(body, dict):                          # [1], null, "metin": nesne olmayan gövde boş sayılır
+            body = {}
+        if self.path == "/api/page":
+            op, page = str(body.get("op") or ""), str(body.get("id") or "")[:64]
+            if not self._allowed():
+                return self._send(403, {"error": "İzin yok."})
+            if op not in ("open", "ping", "close") or not page:
+                return self._send(400, {"error": "Geçersiz sayfa bildirimi."})
+            getattr(self.server.presence, {"open": "opened", "ping": "ping", "close": "closed"}[op])(page)
+            return self._send(200, {"ok": True})
         if self.path == "/api/search":
             def search(cfg):
                 cfg, query = _effective()[0], str(body.get("query") or "")
@@ -472,7 +484,35 @@ def _window(server, url=None):
     return True
 
 
+def _busy(server):
+    """Kütüphaneye yazan bir iş sürüyor mu? (kayıt, güncelleme, BOM'dan kütüphane oluşturma)"""
+    lib = getattr(server.boms, "lib_job", None) or {}
+    return bool(server.write_lock.locked() or server.update.state.get("running") or lib.get("running"))
+
+
+def _watch(server):
+    """Tarayıcı sayfaları kapanınca sunucuyu durdurur; böylece konsol penceresi açık kalmaz.
+    Yazma sürerken beklenir: sekme kapansa da yarım kalan bir kütüphane dosyası bırakılmaz."""
+    while True:
+        time.sleep(1)
+        try:
+            server.presence.tick()
+            if not (server.presence.should_exit() and not _busy(server)):
+                continue
+        except Exception as e:  # noqa  (tek bir hata izleyiciyi öldürmesin; bir sonraki saniyede yeniden denenir)
+            core.log_error("Sayfa izleyici hatası: " + repr(e))
+            continue
+        try:
+            print("Tarayıcı kapandı, ki-supply kapanıyor.")
+        except Exception:  # noqa  (konsol kodlaması Türkçe harfi yazamasa da sunucu kapanmalı)
+            pass
+        server.shutdown()
+        return
+
+
 def main(argv=None):
+    from .emit import safe_streams
+    safe_streams()                                      # yönlendirilmiş çıktıda Türkçe harf yazdırmak çökertmesin
     quiet_geometry_warnings()
     core.force_ipv4()
     server = make_server()
@@ -492,6 +532,7 @@ def main(argv=None):
         print("ki-supply web arayüzü:", url)
         print("Kapatmak için Ctrl+C.")
         webbrowsers.open_url(url)
+        threading.Thread(target=_watch, args=(server,), daemon=True).start()
         server.serve_forever()
     except KeyboardInterrupt:
         pass
