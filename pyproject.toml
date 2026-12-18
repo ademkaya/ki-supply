@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "ki-supply"
 version = "1.2.0"
-description = "Parça numarasından Mouser, Digi-Key, Farnell ve LCSC verisini çekip KiCad sembol kütüphanesine ekleyen arayüz ve MCP sunucusu."
+description = "Parça numarasından Mouser, Digi-Key, Farnell, TME ve LCSC verisini (hangisinin anahtarı girilirse oradan) çekip KiCad sembol kütüphanesine ekleyen arayüz, terminal komutu ve MCP sunucusu."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
-keywords = ["kicad", "mcp", "bom", "mouser", "digikey", "farnell", "lcsc"]
+keywords = ["kicad", "mcp", "bom", "mouser", "digikey", "farnell", "lcsc", "tme"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Operating System :: Microsoft :: Windows",

@@ -3,6 +3,8 @@
   "dk_id": "",
   "dk_secret": "",
   "farnell_key": "",
+  "tme_token": "",
+  "tme_secret": "",
   "farnell_store": "de.farnell.com",
   "lcsc_enabled": true,
   "dk_site": "DE",
@@ -14,5 +16,5 @@
   "model_dir": "",
   "model_var": "",
   "easyeda_enabled": true,
-  "dist_order": ["Mouser", "Digikey", "LCSC", "Farnell"]
+  "dist_order": ["Mouser", "Digikey", "LCSC", "Farnell", "TME"]
 }
