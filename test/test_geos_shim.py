@@ -1,5 +1,7 @@
 """packaging/geos_shim.py (exe sürümündeki numpy'siz geometri) gerçek shapely ile birebir aynı sonucu vermeli."""
 import json
+import pytest
+import os
 import pickle
 import subprocess
 import sys
@@ -73,3 +75,30 @@ def test_build_arguments_leave_out_numpy():
         sys.path.pop(0)
     assert args.count("--exclude-module") == 2 and "numpy" in args and "--add-binary" in args
     assert not any("collect-submodules" == a.strip("-") and b == "shapely" for a, b in zip(args, args[1:]))
+
+
+def test_gui_build_bundles_the_web_page():
+    sys.path.insert(0, str(ROOT / "packaging"))
+    try:
+        import build
+        args = build.arguments("gui")
+    finally:
+        sys.path.pop(0)
+    data = [b for a, b in zip(args, args[1:]) if a == "--add-data"]
+    web = [d for d in data if d.replace("\\", "/").endswith("ki_supply/web")]
+    assert len(web) == 1, data
+    src = web[0].split(os.pathsep)[0]
+    assert os.path.isfile(os.path.join(src, "index.html"))
+
+
+@pytest.mark.parametrize("target", ["gui", "cli", "mcp"])
+def test_builds_use_the_app_icon(target):
+    sys.path.insert(0, str(ROOT / "packaging"))
+    try:
+        import build
+        args = build.arguments(target)
+    finally:
+        sys.path.pop(0)
+    icon = [b for a, b in zip(args, args[1:]) if a == "--icon"]
+    assert len(icon) == 1 and icon[0].replace("\\", "/").endswith("packaging/ki-supply.ico")
+    assert Path(icon[0]).read_bytes()[:4] == b"\x00\x00\x01\x00"      # geçerli .ico başlığı
