@@ -6,7 +6,7 @@ import re
 from urllib.parse import quote
 
 from . import core, ops, service, webbrowsers
-from .translate import I18N_ROWS
+from .translate import I18N_ROWS, LANGS, load_packs, pack_rows
 
 SECRETS = ("mouser_key", "dk_id", "dk_secret", "farnell_key", "tme_token", "tme_secret")
 BOOLS = ("lcsc_enabled", "easyeda_enabled", "easyeda_ask")
@@ -219,11 +219,21 @@ def set_folder(body):
     return out
 
 
+def packs():
+    """Kullanıcının <ayar klasörü>/languages içindeki dil dosyaları."""
+    return load_packs(os.path.join(core.config_dir(), "languages"))
+
+
+def languages():
+    return {**LANGS, **{code: pack["name"] for code, pack in packs().items()}}
+
+
 def translations(cfg):
     lang = cfg.get("lang")
-    if lang not in ("en", "de"):
-        return {"lang": "tr", "rows": []}
-    return {"lang": lang, "rows": [[row[0], row[1 if lang == "en" else 2]] for row in I18N_ROWS]}
+    if lang in ("en", "de"):
+        return {"lang": lang, "rows": [[row[0], row[1 if lang == "en" else 2]] for row in I18N_ROWS]}
+    pack = packs().get(lang)
+    return {"lang": lang, "rows": pack_rows(pack)} if pack else {"lang": "tr", "rows": []}
 
 
 def settings(cfg):
@@ -232,7 +242,7 @@ def settings(cfg):
             "values": {**{k: bool(cfg.get(k)) for k in BOOLS}, **{k: str(cfg.get(k) or "") for k in TEXTS},
                        "web_browser": str(cfg.get("web_browser") or ""), "dist_order": core.dist_order(cfg),
                        "name_source": core.name_source(cfg)},
-            "browsers": list(webbrowsers.installed()),
+            "languages": languages(), "browsers": list(webbrowsers.installed()),
             "paths": {k: str(cfg.get(k) or "") for k in ("library", "pretty_dir", "model_dir")}}
 
 
@@ -259,7 +269,9 @@ def save_settings(values):
                 change[key] = value.strip()
         elif key in BOOLS and isinstance(value, bool):
             change[key] = value
-        elif key in TEXTS and isinstance(value, str) and re.fullmatch(TEXTS[key], value.strip()):
+        elif key == "lang" and isinstance(value, str) and value.strip() in languages():
+            change[key] = value.strip()
+        elif key in TEXTS and key != "lang" and isinstance(value, str) and re.fullmatch(TEXTS[key], value.strip()):
             change[key] = value.strip()
         elif key == "web_browser" and value in ("", webbrowsers.DEFAULT, *webbrowsers.installed()):
             change[key] = value

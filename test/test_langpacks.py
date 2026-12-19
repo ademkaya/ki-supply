@@ -1,0 +1,70 @@
+"""Kullanıcının kendi dil dosyaları: <ayar klasörü>/languages/<kod>.json — İngilizce metin -> çeviri."""
+import json
+
+import pytest
+
+from ki_supply import core, service, translate, webdata
+
+
+@pytest.fixture
+def cfgdir(tmp_path, monkeypatch):
+    monkeypatch.setenv("KI_SUPPLY_CONFIG_DIR", str(tmp_path))
+    return tmp_path
+
+
+def put(cfgdir, name, data):
+    folder = cfgdir / "languages"
+    folder.mkdir(exist_ok=True)
+    (folder / name).write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+
+
+def test_pack_is_loaded_with_its_name_and_texts(cfgdir):
+    put(cfgdir, "es.json", {"name": "Español", "texts": {"Library": "Biblioteca"}})
+    packs = translate.load_packs(cfgdir / "languages")
+    assert packs["es"]["name"] == "Español" and packs["es"]["texts"] == {"Library": "Biblioteca"}
+
+
+def test_pack_without_name_uses_its_code(cfgdir):
+    put(cfgdir, "fr.json", {"texts": {}})
+    assert translate.load_packs(cfgdir / "languages")["fr"]["name"] == "fr"
+
+
+@pytest.mark.parametrize("name, data", [("bozuk.json", "{ bu json değil"), ("es.json", ["liste"]), ("es.json", {"texts": ["x"]}),
+                                        ("tr.json", {"texts": {}}), ("en.json", {"texts": {}}), ("Español.json", {"texts": {}}),
+                                        ("xx.txt", {"texts": {}})])
+def test_bad_or_reserved_packs_are_skipped(cfgdir, name, data):
+    put(cfgdir, name, data)
+    assert translate.load_packs(cfgdir / "languages") == {}
+
+
+def test_missing_folder_means_no_packs(cfgdir):
+    assert translate.load_packs(cfgdir / "languages") == {}
+
+
+def test_non_text_values_in_a_pack_are_ignored(cfgdir):
+    put(cfgdir, "es.json", {"texts": {"Library": "Biblioteca", "Dark theme": 5, "Light theme": ""}})
+    assert translate.load_packs(cfgdir / "languages")["es"]["texts"] == {"Library": "Biblioteca"}
+
+
+def test_web_rows_use_the_pack_and_fall_back_to_english(cfgdir):
+    put(cfgdir, "es.json", {"name": "Español", "texts": {"Library": "Biblioteca"}})
+    out = webdata.translations({"lang": "es"})
+    rows = {r[0]: r[1] for r in out["rows"]}
+    assert out["lang"] == "es" and rows["Kütüphane"] == "Biblioteca" and rows["Koyu tema"] == "Dark theme"
+
+
+def test_language_without_a_pack_stays_turkish(cfgdir):
+    assert webdata.translations({"lang": "fr"}) == {"lang": "tr", "rows": []}
+
+
+def test_settings_list_built_in_and_pack_languages(cfgdir):
+    put(cfgdir, "es.json", {"name": "Español", "texts": {}})
+    assert webdata.settings({})["languages"] == {"tr": "Türkçe", "en": "English", "de": "Deutsch", "es": "Español"}
+
+
+def test_a_pack_language_can_be_saved_but_an_unknown_one_cannot(cfgdir):
+    put(cfgdir, "es.json", {"name": "Español", "texts": {}})
+    webdata.save_settings({"lang": "es"})
+    assert core.load_config()["lang"] == "es"
+    with pytest.raises(service.ServiceError):
+        webdata.save_settings({"lang": "fr"})

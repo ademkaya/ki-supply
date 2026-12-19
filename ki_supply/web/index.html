@@ -598,7 +598,7 @@ $("#settings").onclick = () => run("Ayarlar okunuyor…", async () => {
   for (const [k, label] of Object.entries(VALUES)) {
     if (k === "lang") {                            // dil menüden seçilir
       const menu = el("select", undefined, {name: k});
-      menu.append(...[["tr", "Türkçe"], ["en", "English"], ["de", "Deutsch"]].map(([value, text]) => el("option", text, {value})));
+      menu.append(...Object.entries(s.languages || {tr: "Türkçe", en: "English", de: "Deutsch"}).map(([value, text]) => el("option", text, {value})));
       menu.value = s.values.lang || "tr"; rows.push(el("label", label), menu); continue;
     }
     const v = s.values[k], input = el("input", undefined, typeof v === "boolean" ? {type: "checkbox", name: k} : {name: k, value: v});

@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Çeviri tablosu ve çeviri işlevi (tkinter içermez; arayüz de MCP sunucusu da kullanır)."""
+import json
 import re
+from pathlib import Path
 
 LANGS = {"tr": "Türkçe", "en": "English", "de": "Deutsch"}
 # Çeviri tablosu: (Türkçe, English, Deutsch) — "{}" = değişken; çevirilerde {0}, {1}... sırası değiştirilebilir
@@ -773,3 +775,36 @@ def tr_to(text, lang):
         return s
     return "\n".join(line(x) for x in text.split("\n"))
 
+
+# --- Kullanıcının kendi dil dosyaları: <ayar klasörü>/languages/<kod>.json ---------------------------------------
+# {"name": "Español", "texts": {"Library": "Biblioteca", ...}}  anahtar = İngilizce metin; çevrilmeyen metin İngilizce kalır.
+PACK_CODE = re.compile(r"[a-z]{2,3}(-[a-z0-9]{2,8})?")
+PACK_MAX_BYTES = 5_000_000
+
+
+def load_packs(folder):
+    """{kod: {"name", "texts"}}. Okunamayan, bozuk, yerleşik bir dilin koduyla çakışan ya da çok büyük dosya atlanır."""
+    packs = {}
+    for f in sorted(Path(folder).glob("*.json")):
+        if f.stem in LANGS or not PACK_CODE.fullmatch(f.stem):
+            continue
+        try:
+            if f.stat().st_size > PACK_MAX_BYTES:
+                continue
+            data = json.loads(f.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        texts = data.get("texts") if isinstance(data, dict) else None
+        if not isinstance(texts, dict):
+            continue
+        name = data.get("name")
+        packs[f.stem] = {"name": name.strip() if isinstance(name, str) and name.strip() else f.stem,
+                         "texts": {k.strip(): v.strip() for k, v in texts.items()
+                                   if isinstance(k, str) and isinstance(v, str) and v.strip()}}
+    return packs
+
+
+def pack_rows(pack):
+    """Web arayüzü için [Türkçe metin, çeviri] satırları; dosyada olmayan metin İngilizce kalır."""
+    texts = pack["texts"]
+    return [[row[0], texts.get(row[1].strip(), row[1])] for row in I18N_ROWS]
