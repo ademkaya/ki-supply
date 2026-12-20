@@ -1715,13 +1715,14 @@ def fill_distributors(cfg, query, library=None, confirm=False):
     if confirm is not True:
         out.update(written=False, next="Yazmak için aynı komutu dry-run olmadan tekrarla. Dolu alanlara dokunulmaz.")
         return out
-    if _read_library(path) != text:
-        raise ServiceError("Kütüphane işlem sırasında değişti; yazılmadı. Yeniden dene.")
-    new = core.add_hidden_properties(core._set_prop_values(text, edits), r.get("mfr"))
-    core.parse_sexpr(new)                                   # yapı sağlam mı
-    backup = stamped_backup(path)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(new)
+    with core.library_lock(path):
+        if _read_library(path) != text:
+            raise ServiceError("Kütüphane işlem sırasında değişti; yazılmadı. Yeniden dene.")
+        new = core.add_hidden_properties(core._set_prop_values(text, edits), r.get("mfr"))
+        core.parse_sexpr(new)                                   # yapı sağlam mı
+        backup = stamped_backup(path)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(new)
     out.update(written=True, backup=backup,
                reminder="KiCad açıksa kütüphaneyi yeniden yükle (Sembol Düzenleyici'yi kapatıp aç).")
     out["notes"] = refresh_part_docs(cfg, name, library)
@@ -1790,13 +1791,14 @@ def _symbol_has_drawing(text, name):
 
 def _write_text_edits(path, text, edits, mfr=None, replace=False):
     """mfr: {sembol: {üretici alanı: ad}} — gizli alan olarak eklenir ya da boşsa doldurulur (replace: doluyu da değiştirir)."""
-    if _read_library(path) != text:
-        raise ServiceError("Kütüphane işlem sırasında değişti; yazılmadı. Yeniden dene.")
-    new = core.add_hidden_properties(core._set_prop_values(text, edits), mfr, replace)
-    core.parse_sexpr(new)
-    backup = stamped_backup(path)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(new)
+    with core.library_lock(path):
+        if _read_library(path) != text:
+            raise ServiceError("Kütüphane işlem sırasında değişti; yazılmadı. Yeniden dene.")
+        new = core.add_hidden_properties(core._set_prop_values(text, edits), mfr, replace)
+        core.parse_sexpr(new)
+        backup = stamped_backup(path)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(new)
     return backup
 
 
@@ -2089,12 +2091,13 @@ def add_distributor(cfg, query, distributor, number=None, library=None, confirm=
         if want is None and confirm is True and rename_handler is not None:
             want = bool(rename_handler(old, new, sug["default"]))
         if want and confirm is True and out.get("written"):
-            text = _read_library(path)
-            new_text = core.rename_symbol_text(text, old, new)
-            core.parse_sexpr(new_text)
-            bk = stamped_backup(path)
-            with open(path, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(new_text)
+            with core.library_lock(path):
+                text = _read_library(path)
+                new_text = core.rename_symbol_text(text, old, new)
+                core.parse_sexpr(new_text)
+                bk = stamped_backup(path)
+                with open(path, "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(new_text)
             info.update(applied=True, backup=bk, warning="Şemalardaki 'KÜTÜPHANE:ESKİ' bağlantıları güncellenmedi; şemada sembolü yeniden seç ya da Araçlar > Kütüphane bakımı'nı kullan.")
             out["symbol"] = new
         else:
@@ -2891,17 +2894,18 @@ def remove_symbol(cfg, query, library=None, confirm=False):
     if confirm is not True:
         return dict(info, removed=False, files_left_on_disk=left, note=note,
                     next="Silmek için aynı komutu dry-run olmadan tekrarla.")
-    if _read_library(path) != text:
-        raise ServiceError("Kütüphane işlem sırasında değişti; silinmedi. Yeniden dene.")
-    before = text[:node.start].rstrip(" \t")
-    after = text[node.end + 1:]
-    if after.startswith("\n"):
-        after = after[1:]
-    new = before + after
-    core.parse_sexpr(new)                                   # yapı sağlam mı
-    backup = batch_backup(path)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(new)
+    with core.library_lock(path):
+        if _read_library(path) != text:
+            raise ServiceError("Kütüphane işlem sırasında değişti; silinmedi. Yeniden dene.")
+        before = text[:node.start].rstrip(" \t")
+        after = text[node.end + 1:]
+        if after.startswith("\n"):
+            after = after[1:]
+        new = before + after
+        core.parse_sexpr(new)                                   # yapı sağlam mı
+        backup = batch_backup(path)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(new)
     return dict(info, removed=True, backup=backup, files_left_on_disk=left, files_note=note,
                 reminder="KiCad açıksa kütüphaneyi yeniden yükle (Sembol Düzenleyici'yi kapatıp aç).")
 
@@ -3009,12 +3013,13 @@ def _set_field(text, name, path, field, value, visible=None):
 
 
 def _write_checked(path, text, new_text):
-    if _read_library(path) != text:
-        raise ServiceError("Kütüphane işlem sırasında değişti; yazılmadı. Yeniden dene.")
-    core.parse_sexpr(new_text)                              # yapı sağlam mı
-    backup = batch_backup(path)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(new_text)
+    with core.library_lock(path):
+        if _read_library(path) != text:
+            raise ServiceError("Kütüphane işlem sırasında değişti; yazılmadı. Yeniden dene.")
+        core.parse_sexpr(new_text)                              # yapı sağlam mı
+        backup = batch_backup(path)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(new_text)
     return {"written": True, "backup": backup, "reminder": "KiCad açıksa kütüphaneyi yeniden yükle (Sembol Düzenleyici'yi kapatıp aç)."}
 
 
@@ -3078,10 +3083,13 @@ def remove_field(cfg, query, field, library=None, confirm=False):
     out, new_text = _cut_field(text, name, field)
     if confirm is not True:
         return dict(out, library=path, removed=False, next="Silmek için aynı komutu dry-run olmadan tekrarla.")
-    core.parse_sexpr(new_text)
-    backup = batch_backup(path)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(new_text)
+    with core.library_lock(path):
+        if _read_library(path) != text:
+            raise ServiceError("Kütüphane işlem sırasında değişti; silinmedi. Yeniden dene.")
+        core.parse_sexpr(new_text)
+        backup = batch_backup(path)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(new_text)
     return dict(out, library=path, removed=True, backup=backup)
 
 

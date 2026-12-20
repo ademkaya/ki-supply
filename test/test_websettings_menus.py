@@ -92,3 +92,29 @@ def test_no_digikey_substitutes_query_without_digikey_keys(env, monkeypatch):
     api = core.Api(core.load_config() | {"dk_id": "", "dk_secret": ""})
     found, note = webdata.alternatives(api, {}, "GRM155R60J475ME87")
     assert found == [] and note == ""
+
+
+def test_browser_tab_shows_the_app_icon(srv):
+    import http.client
+    c = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=10)
+    c.request("GET", "/favicon.ico")
+    r = c.getresponse()
+    data = r.read()
+    assert r.status == 200 and r.getheader("Content-Type") == "image/x-icon" and data[:4] == b"\x00\x00\x01\x00"
+    assert "img-src 'self'" in r.getheader("Content-Security-Policy")
+    c.close()
+    page = PAGE.read_text(encoding="utf-8")
+    assert re.search(r'<link rel="icon"[^>]*href="/favicon.ico"', page)
+    assert (PAGE.parent / "favicon.ico").read_bytes() == (PAGE.parent.parent.parent / "packaging" / "ki-supply.ico").read_bytes()
+
+
+def test_page_closes_itself_when_the_server_is_gone():
+    page = PAGE.read_text(encoding="utf-8")
+    assert "window.close()" in page and "serverGone" in page
+    assert re.search(r'visibilitychange', page)                      # sekmeye dönülünce hemen yoklanır
+    assert 'ping"' in page and "failed" in page                      # üst üste başarısız ping sayılır
+
+
+def test_page_is_greyed_out_and_disabled_when_it_cannot_close_itself():
+    page = PAGE.read_text(encoding="utf-8")
+    assert "grayscale" in page and "pointer-events" in page and "inert" in page

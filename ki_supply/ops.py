@@ -1034,13 +1034,14 @@ def restore_library(cfg, library=None, backup=None, list_only=False, dry_run=Fal
             "current_symbols": _symbol_count(path) if os.path.exists(path) else 0}
     if dry_run:
         return dict(plan, restored=False, next="Geri yüklemek için aynı komutu dry-run olmadan tekrarla.")
-    with open(chosen, "rb") as f:
-        data = f.read()                                  # önce oku: geri yüklenen dosya .bak'ın kendisi olabilir
-    kept = ""
-    if os.path.exists(path):
-        kept = core.backup_file(path)                    # şimdiki hâl tek yedeğe: geri yükleme de geri alınabilir
-    with open(path, "wb") as f:
-        f.write(data)
+    with core.library_lock(path):
+        with open(chosen, "rb") as f:
+            data = f.read()                                  # önce oku: geri yüklenen dosya .bak'ın kendisi olabilir
+        kept = ""
+        if os.path.exists(path):
+            kept = core.backup_file(path)                    # şimdiki hâl tek yedeğe: geri yükleme de geri alınabilir
+        with open(path, "wb") as f:
+            f.write(data)
     return dict(plan, restored=True, previous_kept_as=kept)
 
 

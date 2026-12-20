@@ -18,7 +18,7 @@ import urllib.parse
 import warnings
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import core, gui_args, ops, service, symbol_preview, webbom, webpresence, webupdate, webbrowsers, webdata, webfootprint, weblib
+from . import core, gui_args, ops, service, symbol_preview, webbom, webinstance, webpresence, webupdate, webbrowsers, webdata, webfootprint, weblib
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
 COLORS = {"fab": "#8d8d8d", "dwgs": "#a05a2c", "hole": "#ffffff", "pad": "#c83c3c", "cmts": "#3a5a9a", "body": "#6eaaff",
@@ -299,7 +299,7 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in (("Content-Type", kind), ("Content-Length", str(len(data))), ("Cache-Control", "no-store"),
                      ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"),
                      ("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-                                                 "img-src data:; connect-src 'self'; frame-ancestors 'none'")):
+                                                 "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")):
             self.send_header(k, v)
         self.end_headers()
         self.wfile.write(data)
@@ -330,6 +330,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/":
             with open(PAGE, "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
+        if url.path == "/favicon.ico":                 # sekme simgesi: uygulama simgesi
+            with open(os.path.join(os.path.dirname(PAGE), "favicon.ico"), "rb") as f:
+                return self._send(200, f.read(), "image/x-icon")
         if url.path == "/api/i18n":
             return self._api(lambda cfg: webdata.translations(core.load_config()))
         if url.path == "/api/settings":
@@ -517,17 +520,27 @@ def main(argv=None):
     safe_streams()                                      # yönlendirilmiş çıktıda Türkçe harf yazdırmak çökertmesin
     quiet_geometry_warnings()
     core.force_ipv4()
-    server = make_server()
     args = sys.argv[1:] if argv is None else argv
-    url = server.url
     try:                                                   # --part / --mode: sayfa açılınca o parçayı arar
         opts = gui_args.parse(args)[0]
     except gui_args.ArgsError:
         opts = None
+    extra = ""
     if opts and opts.part:
-        url += "&part=" + urllib.parse.quote(opts.part, safe="")
+        extra = "&part=" + urllib.parse.quote(opts.part, safe="")
         if opts.mode and opts.mode.startswith("only-"):
-            url += "&mode=" + opts.mode[5:]
+            extra += "&mode=" + opts.mode[5:]
+    with core.library_lock(webinstance.path()):             # iki başlatma aynı anda gelirse yalnız biri sunucu açar
+        running = webinstance.running_url()
+        server = None if running else make_server()
+        if server:
+            webinstance.register(server.url)
+    if running:                                            # aynı ayar klasörüyle çalışan oturum var: yenisi açılmaz
+        print("ki-supply zaten çalışıyor; yeni program açılmadı.")
+        if extra or not webinstance.focus_browser():       # pencere öne getirilebildiyse yeterli; yoksa (kapanmış) aynı sunucu açılır
+            webbrowsers.open_url(running + extra)
+        return
+    url = server.url + extra
     try:
         if "--window" in args and _window(server, url):
             return
@@ -539,6 +552,7 @@ def main(argv=None):
     except KeyboardInterrupt:
         pass
     finally:
+        webinstance.unregister(server.url)
         server.server_close()
         server.boms.close()
 

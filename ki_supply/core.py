@@ -214,6 +214,81 @@ def backup_file(path):
     return dst
 
 
+class LibraryBusy(ValueError):
+    """Kütüphane başka bir ki-supply (ya da kişi) tarafından yazılıyor; süre dolana kadar beklendi."""
+
+
+_LIB_GUARD = threading.Lock()
+_LIB_THREAD_LOCKS = {}
+_LIB_DEPTH = threading.local()
+LIB_LOCK_WAIT = 30.0            # saniye: başka bir program yazıyorsa en fazla bu kadar beklenir
+
+
+def _busy_error():
+    return LibraryBusy("Kütüphane şu an başka bir ki-supply tarafından kullanılıyor; birkaç saniye sonra yeniden dene.")
+
+
+def _file_lock(lock_path, deadline):
+    """Kilit dosyasında işletim sistemi kilidi alır. Dönüş: (dosya tanıtıcısı, bırakma işlevi) ya da None (kilit dosyası açılamadı:
+    salt okunur klasör gibi; bu durumda yalnız aynı programdaki iş parçacıkları arasında kilit olur)."""
+    try:
+        fd = os.open(lock_path, os.O_RDWR | os.O_CREAT)
+    except OSError:
+        return None
+    try:
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                    def release(fd=fd):
+                        os.lseek(fd, 0, os.SEEK_SET)
+                        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    def release(fd=fd):
+                        fcntl.flock(fd, fcntl.LOCK_UN)
+                return fd, release
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise _busy_error()
+                time.sleep(0.05)
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+@contextlib.contextmanager
+def library_lock(path, timeout=None):
+    """Kütüphaneyi okuyup yazan kısa işlemi, aynı dosyaya yazan başka ki-supply programlarına (ya da başka kişilere) karşı korur:
+    <kütüphane>.lock dosyasında işletim sistemi kilidi. Aynı iş parçacığında iç içe alınabilir. Program ölürse kilit kendiliğinden kalkar."""
+    key = os.path.normcase(os.path.abspath(str(path)))
+    wait = LIB_LOCK_WAIT if timeout is None else timeout
+    deadline = time.monotonic() + wait
+    with _LIB_GUARD:
+        thread_lock = _LIB_THREAD_LOCKS.setdefault(key, threading.RLock())
+    if not thread_lock.acquire(timeout=wait):
+        raise _busy_error()
+    held = None
+    try:
+        depth = _LIB_DEPTH.__dict__.setdefault("d", {})
+        if not depth.get(key):
+            held = _file_lock(str(path) + ".lock", deadline)
+        depth[key] = depth.get(key, 0) + 1
+        try:
+            yield
+        finally:
+            depth[key] -= 1
+            if held and not depth[key]:
+                try:
+                    held[1]()
+                finally:
+                    os.close(held[0])
+    finally:
+        thread_lock.release()
+
+
 def _fp_backups(path):
     """(yedek dosyası, {ad: (tarih, içerik)}) — path: bir .kicad_mod. Yedek dosyası <klasör>.bak (zip)."""
     target = os.path.dirname(os.path.abspath(path)) + ".bak"
@@ -861,20 +936,21 @@ def fill_missing_fields(text):
 
 def complete_library(path):
     """fill_missing_fields uygulanmış metni yazar (önce .bak yedeği, sonra doğrulama)."""
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
-    new_text, report = fill_missing_fields(text)
-    if not report:
+    with library_lock(path):
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        new_text, report = fill_missing_fields(text)
+        if not report:
+            return report
+        root = parse_sexpr(new_text)        # yapı sağlam mı?
+        for s in top_symbols(root):
+            names = [str(c[1]) for c in s if is_node(c, "property") and len(c) > 1]
+            if names and set(FIELD_NAMES) - set(names):
+                raise ValueError(f"'{s[1]}' tamamlanamadı; dosyaya yazılmadı.")
+        backup_file(path)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(new_text)
         return report
-    root = parse_sexpr(new_text)        # yapı sağlam mı?
-    for s in top_symbols(root):
-        names = [str(c[1]) for c in s if is_node(c, "property") and len(c) > 1]
-        if names and set(FIELD_NAMES) - set(names):
-            raise ValueError(f"'{s[1]}' tamamlanamadı; dosyaya yazılmadı.")
-    backup_file(path)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(new_text)
-    return report
 
 
 def classify_library_symbol(sym):
@@ -3448,41 +3524,42 @@ def save_to_library(path, name, values, gfx, ask_overwrite):
     """Kütüphaneye ekler. Dönüş: 'yeni', 'eklendi', 'güncellendi' veya None (iptal)."""
     name = sanitize_name(name)
     sym = build_symbol_node(name, values, gfx)
-    if not os.path.exists(path):
-        root = SList([c for c in TEMPLATE_ROOT if not is_node(c, "symbol")] + [sym])
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(fmt(root, 0) + "\n")
-        return "yeni"
+    with library_lock(path):
+        if not os.path.exists(path):
+            root = SList([c for c in TEMPLATE_ROOT if not is_node(c, "symbol")] + [sym])
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(fmt(root, 0) + "\n")
+            return "yeni"
 
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
-    root = parse_sexpr(text)
-    if not root or root[0] != "kicad_symbol_lib":
-        raise ValueError("Seçilen dosya bir KiCad sembol kütüphanesi değil.")
-    sym_text = fmt(sym, 1)
-    existing = [s for s in top_symbols(root) if str(s[1]) == name]
-    if existing:
-        if not ask_overwrite():
-            return None
-        s = existing[0]
-        new = build_symbol_node(name, _keep_custom(text, s, values), gfx)
-        old = _prop_nodes(s)
-        last = max(i for i, c in enumerate(new) if is_node(c, "property"))
-        have = {str(values.get(sl[0], "")).lower() for sl in DIST_SLOTS} - {""}
-        new[last + 1:last + 1] = [old[f] for sl in extra_slots(old) if str(old[sl[0]][2]).lower() not in have
-                                  for f in (*sl, *([mfr_field(sl[2])] if mfr_field(sl[2]) in old else []))]   # ek dağıtıcılar (üreticileriyle) korunur
-        sym_text = fmt(new, 1)
-        new_text = text[:s.start] + sym_text + text[s.end + 1:]
-        result = "güncellendi"
-    else:
-        before = text[:root.end].rstrip()
-        new_text = before + "\n\t" + sym_text + "\n" + text[root.end:]
-        result = "eklendi"
-    parse_sexpr(new_text)  # yazmadan önce yapının sağlam olduğunu kontrol et
-    backup_file(path)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(new_text)
-    return result
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        root = parse_sexpr(text)
+        if not root or root[0] != "kicad_symbol_lib":
+            raise ValueError("Seçilen dosya bir KiCad sembol kütüphanesi değil.")
+        sym_text = fmt(sym, 1)
+        existing = [s for s in top_symbols(root) if str(s[1]) == name]
+        if existing:
+            if not ask_overwrite():
+                return None
+            s = existing[0]
+            new = build_symbol_node(name, _keep_custom(text, s, values), gfx)
+            old = _prop_nodes(s)
+            last = max(i for i, c in enumerate(new) if is_node(c, "property"))
+            have = {str(values.get(sl[0], "")).lower() for sl in DIST_SLOTS} - {""}
+            new[last + 1:last + 1] = [old[f] for sl in extra_slots(old) if str(old[sl[0]][2]).lower() not in have
+                                      for f in (*sl, *([mfr_field(sl[2])] if mfr_field(sl[2]) in old else []))]   # ek dağıtıcılar (üreticileriyle) korunur
+            sym_text = fmt(new, 1)
+            new_text = text[:s.start] + sym_text + text[s.end + 1:]
+            result = "güncellendi"
+        else:
+            before = text[:root.end].rstrip()
+            new_text = before + "\n\t" + sym_text + "\n" + text[root.end:]
+            result = "eklendi"
+        parse_sexpr(new_text)  # yazmadan önce yapının sağlam olduğunu kontrol et
+        backup_file(path)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(new_text)
+        return result
 
 
 # ---------------------------------------------------------------------------

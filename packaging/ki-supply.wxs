@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Per-user MSI (no admin rights): the install folder can be changed and the desktop shortcut is optional. Primary language: English.
      Build it with: python packaging/msi.py (see that file for the WiX 6 requirements). -->
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <Package Name="ki-supply" Manufacturer="ki-supply" Version="$(Version)" Scope="perUser"
            UpgradeCode="A68D2025-09F6-450A-8476-554471625859" InstallerVersion="500" Language="1033" Compressed="yes">
     <SummaryInformation Description="Part adder for KiCad" />
     <MajorUpgrade Schedule="afterInstallExecute" AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of ki-supply is already installed." />
     <MediaTemplate EmbedCab="yes" />
+
+    <!-- A running ki-supply locks its files: close it before files are written (install, repair, upgrade). -->
+    <util:CloseApplication Id="CloseKiSupply" Target="ki-supply.exe" CloseMessage="no" TerminateProcess="0" RebootPrompt="no" />
 
     <Icon Id="AppIcon.ico" SourceFile="$(IconFile)" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />

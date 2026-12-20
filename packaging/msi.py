@@ -1,7 +1,7 @@
 """Windows MSI üretir:  python packaging/msi.py [--wix YOL] [--skip-build]   (proje kökünden)
 
 Gerekenler: PyInstaller, WiX 6 (dotnet tool install --global wix --version 6.0.2) ve
-WixToolset.UI.wixext (wix extension add --global WixToolset.UI.wixext/6.0.2).
+WixToolset.UI.wixext and WixToolset.Util.wixext (wix extension add --global WixToolset.UI.wixext/6.0.2, same for Util).
 Çıktı: dist/ki-supply-<sürüm>-x64.msi (yanında dist/ki-supply klasörü: üç program)."""
 import argparse
 import os
@@ -37,7 +37,8 @@ def license_rtf(text):
 
 
 def wix_args(wix, app_dir, version, rtf, icon, wxs, out):
-    return [wix, "build", "-arch", "x64", "-culture", "en-US", "-ext", "WixToolset.UI.wixext",
+    return [wix, "build", "-arch", "x64", "-culture", "en-US", "-ext", "WixToolset.UI.wixext", "-ext", "WixToolset.Util.wixext",
+            "-loc", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ki-supply.en-us.wxl"),
             "-bindpath", f"app={app_dir}", "-d", f"Version={version}", "-d", f"LicenseRtf={rtf}", "-d", f"IconFile={icon}",
             "-o", out, wxs]
 

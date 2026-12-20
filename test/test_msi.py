@@ -75,3 +75,16 @@ def test_uninstall_also_removes_the_fallback_browser_file():
 def test_installing_the_same_version_again_replaces_it_instead_of_adding_a_second_entry():
     wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
     assert 'AllowSameVersionUpgrades="yes"' in wxs
+
+
+def test_welcome_page_tells_the_user_to_close_a_running_ki_supply_first():
+    wxl = (ROOT / "packaging" / "ki-supply.en-us.wxl").read_text(encoding="utf-8")
+    assert 'Id="WelcomeDlgDescription"' in wxl and "close" in wxl.lower() and "ki-supply" in wxl
+    args = load().wix_args("wix", "app", "1.0", "l.rtf", "i.ico", "x.wxs", "o.msi")
+    assert "-loc" in args and args[args.index("-loc") + 1].endswith("ki-supply.en-us.wxl")
+
+
+def test_installer_closes_a_running_ki_supply_instead_of_failing_on_locked_files():
+    wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
+    assert re.search(r'<util:CloseApplication[^>]*Target="ki-supply\.exe"[^>]*TerminateProcess="0"', wxs)
+    assert "WixToolset.Util.wixext" in " ".join(load().wix_args("wix", "a", "1", "l", "i", "x", "o"))

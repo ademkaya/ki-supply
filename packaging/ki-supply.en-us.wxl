@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="en-US" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgDescription" Value="The Setup Wizard will install [ProductName] on your computer.&#xD;&#xA;&#xD;&#xA;Before you continue, close ki-supply if it is running (close its browser tab or window). Otherwise Setup cannot replace files that are in use.&#xD;&#xA;&#xD;&#xA;Click Next to continue or Cancel to exit." />
+</WixLocalization>

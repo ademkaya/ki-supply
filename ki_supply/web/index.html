@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ki-supply</title>
+<title>ki-supply – KiCad part adder</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
 <style>
 :root{--bg:#f4f5f7;--panel:#fff;--line:#e1e4e9;--text:#1b1f27;--mute:#6b7280;--accent:#0b62c4;--soft:#e8f1fc;--ok:#17803d;--bad:#c0362c;--warn:#fff6db;--paper:#fffef9}
 [data-theme=dark]{--bg:#14171d;--panel:#1c2028;--line:#2d333e;--text:#e7e9ee;--mute:#98a1b0;--accent:#4c9bf0;--soft:#1f3149;--ok:#4cc27a;--bad:#ff7b6e;--warn:#3d3418;--paper:#232833}
@@ -199,9 +200,26 @@ async function api(path, body) {
   const data = await r.json(); if (!r.ok) throw new Error(data.error || r.status); return data;
 }
 const pageId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Math.random()).slice(2);
+let failed = 0;
 const page = info => fetch("/api/page", {method: "POST", keepalive: true, headers: {"X-Token": token, "Content-Type": "application/json"},
-                                         body: JSON.stringify({id: pageId, ...info})}).catch(() => {});
+                                         body: JSON.stringify({id: pageId, ...info})}).then(() => { failed = 0; }).catch(() => { if (info.op === "ping") serverGone(); });
+// Sunucu kapandıysa (program kapatıldı, yeniden kuruldu) bu sekme ölü kalmasın: iki ping üst üste başarısızsa kapatmayı dener, olmazsa yazı gösterir.
+function serverGone() {
+  if (++failed < 2) return;
+  window.close();                                    // kendi açılmış sekme kapanabiliyorsa biter; kapanmadıysa sayfa gri ve devre dışı kalır
+  if (document.getElementById("gone")) return;
+  const tr = (navigator.language || "").startsWith("tr");
+  document.body.style.cssText += ";filter:grayscale(1);opacity:.55;pointer-events:none;user-select:none";
+  document.body.setAttribute("inert", "");
+  const note = document.createElement("div");
+  note.id = "gone";
+  note.style.cssText = "position:fixed;left:0;right:0;top:40%;text-align:center;font:18px sans-serif;color:#222;background:#fffd;padding:1em;z-index:99999";
+  note.textContent = tr ? "ki-supply kapandı. Bu sekmeyi kapatabilirsin; programı yeniden başlatınca yeni bir sekme açılır." :
+                          "ki-supply has closed. You can close this tab; starting the program again opens a new one.";
+  document.documentElement.appendChild(note);
+}
 page({op: "open"}); setInterval(() => page({op: "ping"}), 20000);     // sunucu açık sayfaları izler: hepsi kapanınca program da kapanır
+document.addEventListener("visibilitychange", () => { if (!document.hidden) page({op: "ping"}); });
 addEventListener("pagehide", () => page({op: "close"}));
 addEventListener("pageshow", e => { if (e.persisted) page({op: "open"}); });       // geri/ileri önbelleğinden dönen sayfa
 const say = t => $("#status").textContent = t;

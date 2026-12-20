@@ -40,7 +40,7 @@ def call(s, path, body=None, token=None, host=None):
 def test_listens_only_on_the_local_machine_and_serves_the_page(srv):
     assert srv.server_address[0] == "127.0.0.1"
     status, page = call(srv, "/", token="")
-    assert status == 200 and "<title>ki-supply</title>" in page
+    assert status == 200 and "<title>ki-supply – KiCad part adder</title>" in page
 
 
 def test_api_needs_the_session_token_and_a_local_host_name(srv):
