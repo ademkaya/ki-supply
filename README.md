@@ -21,8 +21,11 @@ data is fetched only from those. A source without a key is not queried, and the 
 pip install ki-supply
 ```
 
-If you don't have Python, install [uv](https://docs.astral.sh/uv/) and run `uv tool install ki-supply`. Ready-made Windows and Linux
-files are on the [Releases](https://github.com/ademkaya/ki-supply/releases) page (unsigned, so Windows SmartScreen may show a warning).
+If you don't have Python, install [uv](https://docs.astral.sh/uv/) and run `uv tool install ki-supply`. On Windows you can instead
+download the MSI installer (`ki-supply-<version>-x64.msi`) from the [Releases](https://github.com/ademkaya/ki-supply/releases) page. It installs
+for your user without admin rights, lets you pick the folder, adds a Start menu shortcut (and optionally a desktop shortcut) and puts
+`ki-supply`, `ki-supply-cli` and `ki-supply-mcp` on your PATH. It is unsigned, so Windows SmartScreen shows a warning the first time
+(More info, then Run anyway). Linux has a single ready-made file on the same page.
 Python 3.10 or newer is required.
 
 ## Getting started
