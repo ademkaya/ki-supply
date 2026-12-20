@@ -64,3 +64,9 @@ def test_uninstall_removes_only_the_browser_choice_and_keeps_the_api_keys():
 def test_upgrade_installs_the_new_version_before_removing_the_old_one():
     wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
     assert 'Schedule="afterInstallExecute"' in wxs          # eski sürümün kaldırılması kayıt defterindeki anahtarları silmesin
+
+
+def test_uninstall_also_removes_the_fallback_browser_file():
+    wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
+    assert re.search(r'<RemoveFile[^>]*Name="tarayici.json"[^>]*On="uninstall"', wxs)
+    assert 'LocalAppDataFolder' in wxs

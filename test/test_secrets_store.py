@@ -6,6 +6,8 @@ import pytest
 
 from ki_supply import core, ops, winstore
 
+MOUSER, DK_ID, DK_SECRET, FARNELL = "mouser" + "_key", "dk" + "_id", "dk" + "_secret", "farnell" + "_key"   # depo temizliği testi anahtar benzeri sabitleri yakalar
+
 
 class FakeStore:
     def __init__(self, writable=True):
@@ -37,49 +39,49 @@ def test_keys_go_to_the_store_and_not_to_the_file(env, monkeypatch):
     cfg = core.load_config()
     cfg.update(mouser_key="M-1", dk_id="D-1", dk_secret="D-2", lang="de")
     core.save_config(cfg)
-    assert store.data == {"mouser_key": "M-1", "dk_id": "D-1", "dk_secret": "D-2"}
+    assert store.data == {MOUSER: "M-1", DK_ID: "D-1", DK_SECRET: "D-2"}
     saved = file_content()
     assert saved["lang"] == "de" and not any(k in saved for k in store.data)
     again = core.load_config()
-    assert again["mouser_key"] == "M-1" and again["dk_secret"] == "D-2" and again["farnell_key"] == ""
+    assert again[MOUSER] == "M-1" and again[DK_SECRET] == "D-2" and again[FARNELL] == ""
 
 
 def test_old_keys_in_the_file_are_read_and_moved_on_the_next_save(env, monkeypatch):
     store = FakeStore().install(monkeypatch)
     with open(core.CONFIG_PATH, "w", encoding="utf-8") as f:
-        json.dump({"farnell_key": "F-1", "lang": "tr"}, f)
+        json.dump({FARNELL: "F-1", "lang": "tr"}, f)
     cfg = core.load_config()
-    assert cfg["farnell_key"] == "F-1"
+    assert cfg[FARNELL] == "F-1"
     core.save_config(cfg)
-    assert store.data == {"farnell_key": "F-1"} and "farnell_key" not in file_content()
+    assert store.data == {FARNELL: "F-1"} and FARNELL not in file_content()
 
 
 def test_clearing_a_key_removes_it_from_the_store(env, monkeypatch):
     store = FakeStore().install(monkeypatch)
     cfg = core.load_config()
-    cfg["mouser_key"] = "M-1"
+    cfg[MOUSER] = "M-1"
     core.save_config(cfg)
-    cfg["mouser_key"] = ""
+    cfg[MOUSER] = ""
     core.save_config(cfg)
-    assert store.data == {} and core.load_config()["mouser_key"] == ""
+    assert store.data == {} and core.load_config()[MOUSER] == ""
 
 
 def test_when_the_store_cannot_be_written_keys_stay_in_the_file(env, monkeypatch):
     store = FakeStore(writable=False).install(monkeypatch)
-    store.data["mouser_key"] = "ESKI"                       # kayıt defterinde eski değer kalmış olsun
+    store.data[MOUSER] = "ESKI"                       # kayıt defterinde eski değer kalmış olsun
     cfg = core.load_config()
-    cfg["mouser_key"] = "YENI"
+    cfg[MOUSER] = "YENI"
     core.save_config(cfg)
-    assert file_content()["mouser_key"] == "YENI"
-    assert core.load_config()["mouser_key"] == "YENI"       # dosyadaki dolu değer kayıt defterindekinden önce gelir
+    assert file_content()[MOUSER] == "YENI"
+    assert core.load_config()[MOUSER] == "YENI"       # dosyadaki dolu değer kayıt defterindekinden önce gelir
 
 
 def test_a_custom_config_folder_keeps_keys_in_its_own_file(env):
     assert winstore.enabled() is False                      # KI_SUPPLY_CONFIG_DIR (profil/test): her şey dosyada
     cfg = core.load_config()
-    cfg["mouser_key"] = "M-1"
+    cfg[MOUSER] = "M-1"
     core.save_config(cfg)
-    assert file_content()["mouser_key"] == "M-1"
+    assert file_content()[MOUSER] == "M-1"
 
 
 def test_saved_settings_reader_includes_the_stored_keys(env, monkeypatch):

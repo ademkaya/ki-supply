@@ -18,6 +18,7 @@
       <Directory Id="ProgramsDir" Name="Programs">
         <Directory Id="INSTALLFOLDER" Name="ki-supply" />
       </Directory>
+      <Directory Id="SettingsDir" Name="ki-supply" />
     </StandardDirectory>
 
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
@@ -28,6 +29,7 @@
       <Component Id="BrowserChoiceKey" Guid="*">
         <RegistryValue Root="HKCU" Key="Software\ki-supply" Name="installed" Type="integer" Value="1" KeyPath="yes" />
         <RemoveRegistryValue Root="HKCU" Key="Software\ki-supply" Name="web_browser" />
+        <RemoveFile Id="RemoveBrowserFile" Directory="SettingsDir" Name="tarayici.json" On="uninstall" />
       </Component>
     </ComponentGroup>
 

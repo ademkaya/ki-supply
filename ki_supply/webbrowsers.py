@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Web arayüzünü hangi tarayıcının açacağı. Ayarda yalnız tarayıcının ADI durur; program yolu her seferinde kayıt defterinden okunur."""
+import json
 import os
 import subprocess
 import webbrowser
@@ -24,26 +25,61 @@ def _reg_write(name):
     return winstore.put(_REG_VALUE, name)
 
 
+CHOICE_FILE = "tarayici.json"   # kayıt defteri kullanılamazsa seçim buraya yazılır (ayar.json'a değil); MSI kaldırılırken silinir
+
+
+def choice_file():
+    return os.path.join(os.path.dirname(core.CONFIG_PATH), CHOICE_FILE)
+
+
+def _file_read():
+    try:
+        with open(choice_file(), encoding="utf-8") as f:
+            return str(json.load(f).get(_REG_VALUE) or "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def _file_write(name):
+    try:
+        os.makedirs(os.path.dirname(choice_file()), exist_ok=True)
+        with open(choice_file(), "w", encoding="utf-8") as f:
+            json.dump({_REG_VALUE: name}, f)
+        return True
+    except OSError:
+        return False
+
+
+def _file_remove():
+    try:
+        os.remove(choice_file())
+    except OSError:
+        pass
+
+
 def saved(cfg=None):
-    """Kayıtlı tarayıcı adı ('' = açılışta sor). Kayıt defterinde yoksa eski sürümün ayar dosyasındaki değeri okunur."""
+    """Kayıtlı tarayıcı adı ('' = açılışta sor): kayıt defteri, ayrı dosya, en son eski sürümün ayar.json'daki değeri."""
     if _use_registry():
         name = _reg_read()
         if name:
             return name
+    name = _file_read()
+    if name:
+        return name
     cfg = core.load_config() if cfg is None else cfg
     return str(cfg.get(_REG_VALUE) or "")
 
 
 def remember(name):
-    """Seçimi saklar; kayıt defterine yazılamazsa ayar dosyasına yazar. Kayıt defterine yazılınca eski ayar alanı silinir."""
-    cfg = core.load_config()
+    """Seçimi kayıt defterine, yazılamazsa tarayici.json dosyasına yazar. Eski sürümün ayar.json'daki değeri silinir."""
     if _use_registry() and _reg_write(name):
-        if _REG_VALUE in cfg:
-            del cfg[_REG_VALUE]
-            core.save_config(cfg)
-        return
-    cfg[_REG_VALUE] = name
-    core.save_config(cfg)
+        _file_remove()
+    else:
+        _file_write(name)
+    cfg = core.load_config()
+    if _REG_VALUE in cfg:
+        del cfg[_REG_VALUE]
+        core.save_config(cfg)
 
 
 def _executable(command):
