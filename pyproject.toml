@@ -46,4 +46,4 @@ Homepage = "https://github.com/ademkaya/ki-supply"
 packages = ["ki_supply"]
 
 [tool.hatch.build.targets.sdist]
-include = ["ki_supply", "README.md", "LICENSE", "ayar.example.json"]
+include = ["ki_supply", "languages", "README.md", "LICENSE", "ayar.example.json"]

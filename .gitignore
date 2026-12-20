@@ -2,6 +2,7 @@
 *.json
 !ayar.example.json
 !.claude/settings.json
+!languages/template.json
 ayar.json
 kicad_parca_ekleyici_ayar.json
 .env

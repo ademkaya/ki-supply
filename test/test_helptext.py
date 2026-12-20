@@ -1,7 +1,7 @@
 """ki-supply --help: bir insan okuyacak; ne işe yaradığını, nasıl başlatılacağını söyler, en çok kullanılan seçenekler önce gelir."""
 import pytest
 
-from ki_supply import gui_args
+from ki_supply import gui_args, helptext
 
 
 def help_text(lang):
@@ -24,3 +24,9 @@ def test_help_lists_every_working_option_but_not_hidden_ones(lang):
         assert opt in text, opt
     assert "--bom" not in text and "--column" not in text        # tarayıcı arayüzünde işe yaramayan seçenekler yardımda yok
     assert max(len(line) for line in text.splitlines()) <= 78    # açılan pencerede satırlar bölünmesin
+
+
+def test_languages_help_points_to_the_template_file():
+    for lang in ("tr", "en"):
+        text = helptext.pick(helptext.TOPICS["languages"], lang)
+        assert "languages/template.json" in text

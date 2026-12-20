@@ -14,7 +14,8 @@ libs, lic = build.geos_files()
 common = dict(
     pathex=[HERE, ROOT],                                                       # kurulu eski kopya değil, bu klasördeki kaynak alınır
     binaries=[(f, "shapely.libs") for f in libs],                              # numpy ve shapely yerine geos_shim + GEOS kitaplığı
-    datas=[(lic, "geos"), (os.path.join(ROOT, "ki_supply", "web"), "ki_supply/web")],   # tarayıcı arayüzünün sayfası
+    datas=[(lic, "geos"), (os.path.join(ROOT, "ki_supply", "web"), "ki_supply/web"),   # tarayıcı arayüzünün sayfası
+           (os.path.join(ROOT, "languages", "template.json"), "languages")],   # dil şablonu: kuruluma da girer
     hiddenimports=["geos_shim"] + collect_submodules("JLC2KiCadLib"),
     runtime_hooks=[os.path.join(HERE, "rthook_geos.py")],
     excludes=["numpy", "shapely"],

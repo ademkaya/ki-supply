@@ -91,3 +91,28 @@ def test_browser_command_help_defaults_to_english(monkeypatch):
     text = gui_args.parse(["--help"], "ayar.json")[1]
     assert "Adds electronic parts" in text and "elektronik parça ekler" not in text
     assert "elektronik parça ekler" in gui_args.parse(["--help", "--lang", "tr"], "ayar.json")[1]
+
+
+def test_repo_ships_a_language_template_with_every_interface_text():
+    from pathlib import Path
+    f = Path(__file__).resolve().parent.parent / "languages" / "template.json"
+    data = json.loads(f.read_text(encoding="utf-8"))
+    assert data["name"] == "" or isinstance(data["name"], str)
+    wanted = {row[1].strip() for row in translate.I18N_ROWS}
+    assert set(data["texts"]) == wanted                          # eksik ya da fazla anahtar yok; şablon güncel tutulur
+    assert all(v == "" for v in data["texts"].values())          # çeviriler boş: doldurulmayan metin İngilizce kalır
+
+
+def test_template_file_is_not_loaded_as_a_language(cfgdir):
+    from pathlib import Path
+    src = Path(__file__).resolve().parent.parent / "languages" / "template.json"
+    put(cfgdir, "template.json", src.read_text(encoding="utf-8"))
+    assert translate.load_packs(str(cfgdir / "languages")) == {}
+
+
+def test_language_template_is_not_git_ignored():
+    import subprocess
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run(["git", "check-ignore", "languages/template.json"], cwd=root, capture_output=True)
+    assert r.returncode == 1                                     # 1: yok sayılmıyor (commit'e girer)

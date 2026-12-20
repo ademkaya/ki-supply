@@ -67,7 +67,8 @@ finds them again (delete `HKEY_CURRENT_USER\Software\ki-supply` in regedit to re
 
 The interface is in English by default. Turkish and German are built in: choose one in **Settings** (Language) or per session with `--lang tr|de`.
 
-To add another language, put a JSON file named after the language code in the `languages` folder next to your settings file
+To add another language, start from the ready-made [`languages/template.json`](languages/template.json): it lists every interface text with an empty translation (the MSI install has it in `_internal\languages` inside the install folder).
+Copy it, name the copy after the language code, and fill in `name` and the translations you want. Put the file in the `languages` folder next to your settings file
 (`%LOCALAPPDATA%\ki-supply\languages\es.json` on Windows, `~/.config/ki-supply/languages/es.json` on Linux):
 
 ```json
@@ -80,7 +81,7 @@ To add another language, put a JSON file named after the language code in the `l
 }
 ```
 
-Each key is an English text exactly as the interface shows it, and the value is your translation. Anything you leave out stays in English.
+Each key is an English text exactly as the interface shows it, and the value is your translation. Anything you leave empty or out stays in English.
 The language then appears in the Settings menu. Custom languages work in the browser interface; the terminal and the
 MCP server offer the built-in languages. Files with a bad format, or with the code `tr`, `en` or `de`, are ignored.
 

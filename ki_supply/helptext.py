@@ -495,12 +495,18 @@ Arayüz: Türkçe, English, Deutsch. Ayarlar penceresinden ya da ayar dosyasınd
 Bu açılış için: ki-supply --lang en  (ayar dosyası değişmez). Ortam değişkeni: KI_SUPPLY_LANG=en.
 Terminal ve MCP çıktısı: --lang tr|en|de. Çevirisi olmayan iletiler Türkçe kalır. Yardım metinleri Türkçe ve English'tir,
 Deutsch için English gösterilir.
+Başka dil eklemek için: languages/template.json şablonunu kopyala (GitHub deposunda; MSI kurulumunda kurulum klasöründeki
+_internal/languages), dil koduyla adlandır (örn. es.json), çevirileri doldurup ayar klasöründeki languages klasörüne koy. Kendi dilin tarayıcı arayüzünde çalışır.
 """,
         "en": """Languages
 Desktop app: Türkçe, English, Deutsch. Chosen in the Settings window or by "lang" in the settings file.
 For one start: ki-supply --lang en  (settings file unchanged). Environment variable: KI_SUPPLY_LANG=en.
 Terminal and MCP output: --lang tr|en|de. Messages without a translation stay Turkish. Help texts are Turkish and English;
 German shows English.
+To add another language: copy languages/template.json (in the GitHub repository; with the MSI install, in
+_internal/languages inside the install folder), name it after the language code (e.g. es.json), fill in the
+translations and put it in the languages folder next to your settings file. A custom language works in the browser
+interface.
 """,
     },
 }

@@ -88,3 +88,10 @@ def test_installer_closes_a_running_ki_supply_instead_of_failing_on_locked_files
     wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
     assert re.search(r'<util:CloseApplication[^>]*Target="ki-supply\.exe"[^>]*TerminateProcess="0"', wxs)
     assert "WixToolset.Util.wixext" in " ".join(load().wix_args("wix", "a", "1", "l", "i", "x", "o"))
+
+
+def test_language_template_goes_into_the_installed_program_and_the_source_package():
+    spec = (ROOT / "packaging" / "ki-supply.spec").read_text(encoding="utf-8")
+    assert '"languages"' in spec and "template.json" in spec
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert '"languages"' in pyproject.split("[tool.hatch.build.targets.sdist]")[1]
