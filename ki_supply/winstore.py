@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Windows kayıt defterinde (HKCU, yönetici hakkı gerekmez) küçük metin değerleri: API anahtarları ve tarayıcı seçimi.
-MSI kaldırılırken HKCU\\Software\\ki-supply anahtarı tümüyle silinir. Yazılamazsa çağıran ayar dosyasına düşer."""
+MSI kaldırılırken yalnız tarayıcı seçimi silinir; API anahtarları kalır (yeniden kurulunca bulunur). Yazılamazsa çağıran ayar dosyasına düşer."""
 import os
 
 REG_KEY = r"Software\ki-supply"

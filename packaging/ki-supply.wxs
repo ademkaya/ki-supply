@@ -26,9 +26,8 @@
 
     <ComponentGroup Id="BrowserChoiceGroup" Directory="INSTALLFOLDER">
       <Component Id="BrowserChoiceKey" Guid="*">
-        <RegistryKey Root="HKCU" Key="Software\ki-supply" ForceDeleteOnUninstall="yes">
-          <RegistryValue Name="installed" Type="integer" Value="1" KeyPath="yes" />
-        </RegistryKey>
+        <RegistryValue Root="HKCU" Key="Software\ki-supply" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+        <RemoveRegistryValue Root="HKCU" Key="Software\ki-supply" Name="web_browser" />
       </Component>
     </ComponentGroup>
 

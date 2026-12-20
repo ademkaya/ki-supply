@@ -53,11 +53,12 @@ def test_msi_version_follows_the_package_version():
     assert re.fullmatch(r"\d+\.\d+\.\d+", ki_supply.__version__)
 
 
-def test_uninstall_removes_the_registry_key_that_holds_the_browser_choice():
+def test_uninstall_removes_only_the_browser_choice_and_keeps_the_api_keys():
     wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
-    assert re.search(r'<RegistryKey[^>]*Key="Software\\ki-supply"[^>]*ForceDeleteOnUninstall="yes"', wxs)
+    assert re.search(r'<RemoveRegistryValue[^>]*Key="Software\\ki-supply"[^>]*Name="web_browser"', wxs)
+    assert "ForceDeleteOnUninstall" not in wxs                # anahtarların durduğu kayıt defteri anahtarı silinmez
     import ki_supply.webbrowsers as wb
-    assert wb.REG_KEY == r"Software\ki-supply"
+    assert wb.REG_KEY == r"Software\ki-supply" and wb._REG_VALUE == "web_browser"
 
 
 def test_upgrade_installs_the_new_version_before_removing_the_old_one():
