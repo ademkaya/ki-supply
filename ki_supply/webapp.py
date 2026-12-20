@@ -192,7 +192,7 @@ class Server(ThreadingHTTPServer):
             return None
         if not url.startswith(("https://", "http://")):
             raise service.ServiceError("Yalnız web adresi açılabilir.")
-        webbrowsers.open_with(str(cfg.get("web_browser") or "") or self.link_browser, url)
+        webbrowsers.open_with(webbrowsers.saved(cfg) or self.link_browser, url)
         return {"ok": True}
 
     @property

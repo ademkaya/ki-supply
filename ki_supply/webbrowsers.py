@@ -4,10 +4,46 @@ import os
 import subprocess
 import webbrowser
 
-from . import core
+from . import core, winstore
 
 DEFAULT = "default"          # "Windows varsayılanı" seçimi; boş ayar = henüz sorulmadı
 _KEY = r"SOFTWARE\Clients\StartMenuInternet"
+REG_KEY = winstore.REG_KEY   # seçilen tarayıcı kayıt defterinde durur; MSI kaldırılırken silinir, ayar dosyasına dokunulmaz
+_REG_VALUE = "web_browser"
+
+
+def _use_registry():
+    return winstore.enabled()
+
+
+def _reg_read():
+    return winstore.get(_REG_VALUE)
+
+
+def _reg_write(name):
+    return winstore.put(_REG_VALUE, name)
+
+
+def saved(cfg=None):
+    """Kayıtlı tarayıcı adı ('' = açılışta sor). Kayıt defterinde yoksa eski sürümün ayar dosyasındaki değeri okunur."""
+    if _use_registry():
+        name = _reg_read()
+        if name:
+            return name
+    cfg = core.load_config() if cfg is None else cfg
+    return str(cfg.get(_REG_VALUE) or "")
+
+
+def remember(name):
+    """Seçimi saklar; kayıt defterine yazılamazsa ayar dosyasına yazar. Kayıt defterine yazılınca eski ayar alanı silinir."""
+    cfg = core.load_config()
+    if _use_registry() and _reg_write(name):
+        if _REG_VALUE in cfg:
+            del cfg[_REG_VALUE]
+            core.save_config(cfg)
+        return
+    cfg[_REG_VALUE] = name
+    core.save_config(cfg)
 
 
 def _executable(command):
@@ -73,14 +109,12 @@ def ask(names, question="Arayüz hangi tarayıcıda açılsın?"):
 def choose(question="Arayüz hangi tarayıcıda açılsın?"):
     """Ayardaki tarayıcının adı; henüz seçilmemişse sorar. Soru penceresi ana iş parçacığından çağrılmalı."""
     found = installed()
-    cfg = core.load_config()
-    name = str(cfg.get("web_browser") or "")
+    name = saved()
     if name != DEFAULT and name not in found and len(found) > 1:
         answer = ask(list(found), question)
         name = answer[0] if answer else DEFAULT
         if answer and answer[1]:
-            cfg["web_browser"] = name
-            core.save_config(cfg)
+            remember(name)
     return name
 
 

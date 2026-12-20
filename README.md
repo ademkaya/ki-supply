@@ -58,7 +58,10 @@ The source order (which source supplies the name, which comes first) is changed 
 
 Settings live in a single file that all three interfaces read: `%LOCALAPPDATA%\ki-supply\ayar.json` on Windows and
 `~/.config/ki-supply/ayar.json` on Linux. Run `ki-supply-mcp --config` to see the path, and see [`ayar.example.json`](ayar.example.json) for an example.
-Keys are **stored as plain text** and stay on that computer; they are never passed to MCP tools as parameters.
+On Windows the API keys and the chosen browser are kept in your user registry (`HKEY_CURRENT_USER\Software\ki-supply`, no admin rights
+needed) instead of that file; if the registry cannot be written they stay in the file. Uninstalling the MSI removes that registry key, so
+your keys go with it. A separate settings folder (`--config-dir`) keeps everything in its own file. Keys are **stored as plain text**
+(registry or file) and stay on that computer; they are never passed to MCP tools as parameters.
 
 ## Languages
 

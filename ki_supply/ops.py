@@ -1083,11 +1083,7 @@ def _make_layout(folder, name=None, trusted=False):
 
 
 def _read_saved():
-    try:
-        with open(core.CONFIG_PATH, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return {}
+    return core.read_saved()
 
 
 @lenient

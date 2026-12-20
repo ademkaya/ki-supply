@@ -51,3 +51,15 @@ def test_msi_version_follows_the_package_version():
     import ki_supply
     assert load().msi_version() == ki_supply.__version__
     assert re.fullmatch(r"\d+\.\d+\.\d+", ki_supply.__version__)
+
+
+def test_uninstall_removes_the_registry_key_that_holds_the_browser_choice():
+    wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
+    assert re.search(r'<RegistryKey[^>]*Key="Software\\ki-supply"[^>]*ForceDeleteOnUninstall="yes"', wxs)
+    import ki_supply.webbrowsers as wb
+    assert wb.REG_KEY == r"Software\ki-supply"
+
+
+def test_upgrade_installs_the_new_version_before_removing_the_old_one():
+    wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
+    assert 'Schedule="afterInstallExecute"' in wxs          # eski sürümün kaldırılması kayıt defterindeki anahtarları silmesin

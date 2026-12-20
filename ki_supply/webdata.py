@@ -242,7 +242,7 @@ def settings(cfg):
     """Anahtarların DEĞERİ verilmez, yalnız girilmiş olup olmadığı."""
     return {"keys": {k: bool(str(cfg.get(k) or "").strip()) for k in SECRETS},
             "values": {**{k: bool(cfg.get(k)) for k in BOOLS}, **{k: str(cfg.get(k) or "") for k in TEXTS},
-                       "web_browser": str(cfg.get("web_browser") or ""), "dist_order": core.dist_order(cfg),
+                       "web_browser": webbrowsers.saved(cfg), "dist_order": core.dist_order(cfg),
                        "name_source": core.name_source(cfg)},
             "languages": languages(), "browsers": list(webbrowsers.installed()),
             "paths": {k: str(cfg.get(k) or "") for k in ("library", "pretty_dir", "model_dir")}}
@@ -287,6 +287,8 @@ def save_settings(values):
             change[key] = value.strip()
         else:
             raise service.ServiceError(f"Geçersiz ayar: {key}")
+    if "web_browser" in change:
+        webbrowsers.remember(change.pop("web_browser"))
     cfg = core.load_config()
     if "model_dir" in change and change["model_dir"] != cfg.get("model_dir"):
         cfg["model_var"] = ""                              # eski klasörün KiCad değişkeni yeni klasöre uymaz

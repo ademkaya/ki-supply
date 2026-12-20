@@ -71,3 +71,61 @@ def test_settings_offer_installed_names_only(srv, monkeypatch):
     assert call(srv, "/api/settings", {"values": {"web_browser": "Opera"}})[0] == 200
     assert call(srv, "/api/settings", {"values": {"web_browser": r"C:\kotu.exe"}})[0] == 400
     assert core.load_config()["web_browser"] == "Opera" and "exe" not in json.dumps(s)
+
+
+class FakeRegistry:
+    """Windows kayıt defteri yerine: gerçek kayıt defterine hiçbir testte dokunulmaz."""
+    def __init__(self, value=""):
+        self.value = value
+
+    def install(self, monkeypatch):
+        monkeypatch.setattr(webbrowsers, "_use_registry", lambda: True)
+        monkeypatch.setattr(webbrowsers, "_reg_read", lambda: self.value)
+        monkeypatch.setattr(webbrowsers, "_reg_write", lambda name: setattr(self, "value", name) or True)
+        return self
+
+
+def test_choice_is_kept_in_the_registry_not_in_the_settings_file(env, monkeypatch):
+    reg = FakeRegistry().install(monkeypatch)
+    log = spy(monkeypatch)
+    webbrowsers.open_url("u1")
+    webbrowsers.open_url("u2")
+    assert log["asked"] == 1 and reg.value == "Opera"
+    assert "web_browser" not in core.load_config()
+
+
+def test_an_old_choice_in_the_settings_file_is_used_and_moved(env, monkeypatch):
+    reg = FakeRegistry().install(monkeypatch)
+    cfg = core.load_config()
+    cfg["web_browser"] = "Google Chrome"
+    core.save_config(cfg)
+    log = spy(monkeypatch)
+    webbrowsers.open_url("u")
+    assert log["asked"] == 0 and log["run"] == [[FOUND["Google Chrome"], "u"]]       # eski ayar okunur
+    webbrowsers.remember("Opera")
+    assert reg.value == "Opera" and "web_browser" not in core.load_config()           # yazınca kayıt defterine taşınır
+    assert webbrowsers.saved() == "Opera"
+
+
+def test_settings_screen_reads_and_writes_the_registry(env, monkeypatch):
+    from ki_supply import webdata
+    reg = FakeRegistry("Opera").install(monkeypatch)
+    monkeypatch.setattr(webbrowsers, "installed", lambda: dict(FOUND))
+    assert webdata.settings(core.load_config())["values"]["web_browser"] == "Opera"
+    out = webdata.save_settings({"web_browser": "Google Chrome"})
+    assert reg.value == "Google Chrome" and out["values"]["web_browser"] == "Google Chrome"
+    assert "web_browser" not in core.load_config()
+    webdata.save_settings({"web_browser": ""})
+    assert reg.value == "" and webdata.settings(core.load_config())["values"]["web_browser"] == ""
+
+
+def test_a_failing_registry_falls_back_to_the_settings_file(env, monkeypatch):
+    monkeypatch.setattr(webbrowsers, "_use_registry", lambda: True)
+    monkeypatch.setattr(webbrowsers, "_reg_read", lambda: "")
+    monkeypatch.setattr(webbrowsers, "_reg_write", lambda name: False)
+    webbrowsers.remember("Opera")
+    assert core.load_config()["web_browser"] == "Opera" and webbrowsers.saved() == "Opera"
+
+
+def test_a_custom_config_folder_keeps_its_own_choice(env):
+    assert webbrowsers._use_registry() is False              # KI_SUPPLY_CONFIG_DIR (profil/test) ayar dosyasını kullanır

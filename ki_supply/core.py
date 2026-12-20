@@ -26,7 +26,7 @@ from urllib.parse import quote
 import platformdirs
 import requests
 
-from . import pool
+from . import pool, winstore
 
 # ---------------------------------------------------------------------------
 # Yollar ve ayar dosyası (Windows: AppData, Linux: ~/.config). Taşınabilir mod:
@@ -6666,6 +6666,26 @@ def migrate_legacy_config():
     return ""
 
 
+# API anahtarları Windows'ta kayıt defterinde (HKCU) durur; yazılamazsa ya da profil klasöründe ayar dosyasında
+SECRET_FIELDS = ("mouser_key", "dk_id", "dk_secret", "farnell_key", "tme_token", "tme_secret")
+
+
+def read_saved():
+    """Kaydedilmiş ayarlar (komut satırı geçersiz kılmaları olmadan): ayar dosyası + kayıt defterindeki anahtarlar."""
+    try:
+        with open(CONFIG_PATH, encoding="utf-8") as f:
+            saved = json.load(f)
+    except (OSError, ValueError):
+        saved = {}
+    if winstore.enabled():
+        for k in SECRET_FIELDS:
+            if not str(saved.get(k) or "").strip():       # dosyadaki dolu değer (eski sürüm ya da yazılamayan kayıt defteri) önce gelir
+                v = winstore.get(k)
+                if v:
+                    saved[k] = v
+    return saved
+
+
 def load_config():
     cfg = {"mouser_key": "", "dk_id": "", "dk_secret": "", "farnell_key": "",
            "farnell_store": "de.farnell.com", "lcsc_enabled": True,
@@ -6677,11 +6697,7 @@ def load_config():
         migrate_legacy_config()
     except OSError:
         pass
-    try:
-        with open(CONFIG_PATH, encoding="utf-8") as f:
-            cfg.update(json.load(f))
-    except (OSError, ValueError):
-        pass
+    cfg.update(read_saved())
     cfg.update({k: v for k, v in OVERRIDES.items() if v not in (None, "")})
     return cfg
 
@@ -6701,6 +6717,10 @@ def save_config(cfg):
                     out[k] = saved[k]
                 else:
                     out.pop(k, None)
+    if winstore.enabled():
+        for k in SECRET_FIELDS:                           # anahtar kayıt defterine yazılabildiyse dosyadan çıkar; yazılamadıysa dosyada kalır
+            if k in out and winstore.put(k, str(out[k] or "")):
+                del out[k]
     os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
     with open(CONFIG_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2, ensure_ascii=False)

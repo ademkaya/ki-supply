@@ -5,7 +5,7 @@
   <Package Name="ki-supply" Manufacturer="ki-supply" Version="$(Version)" Scope="perUser"
            UpgradeCode="A68D2025-09F6-450A-8476-554471625859" InstallerVersion="500" Language="1033" Compressed="yes">
     <SummaryInformation Description="Part adder for KiCad" />
-    <MajorUpgrade DowngradeErrorMessage="A newer version of ki-supply is already installed." />
+    <MajorUpgrade Schedule="afterInstallExecute" DowngradeErrorMessage="A newer version of ki-supply is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="AppIcon.ico" SourceFile="$(IconFile)" />
@@ -22,6 +22,14 @@
 
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
       <Files Include="!(bindpath.app)\**" />
+    </ComponentGroup>
+
+    <ComponentGroup Id="BrowserChoiceGroup" Directory="INSTALLFOLDER">
+      <Component Id="BrowserChoiceKey" Guid="*">
+        <RegistryKey Root="HKCU" Key="Software\ki-supply" ForceDeleteOnUninstall="yes">
+          <RegistryValue Name="installed" Type="integer" Value="1" KeyPath="yes" />
+        </RegistryKey>
+      </Component>
     </ComponentGroup>
 
     <ComponentGroup Id="PathGroup" Directory="INSTALLFOLDER">
@@ -49,6 +57,7 @@
 
     <Feature Id="Main" Title="ki-supply" Description="Program files and Start menu shortcut" Level="1" AllowAdvertise="no" AllowAbsent="no" ConfigurableDirectory="INSTALLFOLDER">
       <ComponentGroupRef Id="AppFiles" />
+      <ComponentGroupRef Id="BrowserChoiceGroup" />
       <ComponentRef Id="StartMenuShortcut" />
     </Feature>
     <Feature Id="PathFeature" Title="Terminal commands (PATH)" Description="Adds the install folder to your PATH so ki-supply, ki-supply-cli and ki-supply-mcp work in any terminal" Level="1" AllowAdvertise="no">
