@@ -13,7 +13,7 @@ data is fetched only from those. A source without a key is not queried, and the 
 - **Drawings and model:** Downloads the symbol drawing, the footprint and the 3D model (EasyEDA) from the LCSC number.
 - **BOM:** Scans an Excel BOM and adds the parts that are missing from your library in one go.
 - **Library maintenance:** Footprint review, filling in missing data, checking, restoring from a backup.
-- **Three interfaces:** Browser, terminal command and MCP server (for AI tools such as Claude and LM Studio). Turkish, English and German.
+- **Three interfaces:** Browser, terminal command and MCP server (for AI tools such as Claude and LM Studio). English by default; Turkish and German are built in, and you can add your own language (see [Languages](#languages)).
 
 ## Installation
 
@@ -56,6 +56,27 @@ The source order (which source supplies the name, which comes first) is changed 
 Settings live in a single file that all three interfaces read: `%LOCALAPPDATA%\ki-supply\ayar.json` on Windows and
 `~/.config/ki-supply/ayar.json` on Linux. Run `ki-supply-mcp --config` to see the path, and see [`ayar.example.json`](ayar.example.json) for an example.
 Keys are **stored as plain text** and stay on that computer; they are never passed to MCP tools as parameters.
+
+## Languages
+
+The interface is in English by default. Turkish and German are built in: choose one in **Settings** (Language) or per session with `--lang tr|de`.
+
+To add another language, put a JSON file named after the language code in the `languages` folder next to your settings file
+(`%LOCALAPPDATA%\ki-supply\languages\es.json` on Windows, `~/.config/ki-supply/languages/es.json` on Linux):
+
+```json
+{
+  "name": "Español",
+  "texts": {
+    "Library": "Biblioteca",
+    "Dark theme": "Tema oscuro"
+  }
+}
+```
+
+Each key is an English text exactly as the interface shows it, and the value is your translation. Anything you leave out stays in English.
+The language then appears in the Settings menu. Custom languages work in the browser interface; the terminal and the
+MCP server offer the built-in languages. Files with a bad format, or with the code `tr`, `en` or `de`, are ignored.
 
 ## MCP server
 
