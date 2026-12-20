@@ -4,6 +4,7 @@ import argparse
 import os
 
 from . import __version__, helptext
+from .translate import resolve_lang
 
 MODES = {"auto": "Otomatik", "only-digikey": "Yalnız Digi-Key", "only-mouser": "Yalnız Mouser",
          "only-farnell": "Yalnız Farnell", "only-lcsc": "Yalnız LCSC",
@@ -53,7 +54,7 @@ def parse(argv, config_path=""):
     lang = early_lang(argv)
     args = build_parser().parse_args(argv)
     if args.help:
-        return args, helptext.pick(helptext.GUI_HELP, lang or "tr").format(version=__version__, config=config_path)
+        return args, helptext.pick(helptext.GUI_HELP, resolve_lang(lang)).format(version=__version__, config=config_path)
     if args.version:
         return args, f"ki-supply {__version__}"
     if args.mode and not args.part:

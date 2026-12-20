@@ -83,3 +83,11 @@ def test_a_pack_language_can_be_saved_but_an_unknown_one_cannot(cfgdir):
     assert core.load_config()["lang"] == "es"
     with pytest.raises(service.ServiceError):
         webdata.save_settings({"lang": "fr"})
+
+
+def test_browser_command_help_defaults_to_english(monkeypatch):
+    from ki_supply import gui_args
+    monkeypatch.delenv("KI_SUPPLY_LANG", raising=False)
+    text = gui_args.parse(["--help"], "ayar.json")[1]
+    assert "opens in the browser" in text and "tarayıcıda açılır" not in text
+    assert "tarayıcıda açılır" in gui_args.parse(["--help", "--lang", "tr"], "ayar.json")[1]
