@@ -39,7 +39,8 @@ def arguments(target):
         args += ["--add-binary", f + os.pathsep + "shapely.libs"]      # ayrı klasöre konursa geos DLL iki kez paketleniyor
     if target == "gui":      # tarayıcı arayüzünün sayfası paketin içine girmezse ki-supply açılır ama sayfayı bulamaz
         args += ["--add-data", os.path.join(os.path.dirname(HERE), "ki_supply", "web") + os.pathsep + "ki_supply/web"]
-    args += ["--icon", os.path.join(HERE, "ki-supply.ico")]          # exe dosyasının simgesi (görev çubuğu, Başlat, masaüstü kısayolu)
+    if sys.platform == "win32":                                      # exe dosyasının simgesi (görev çubuğu, Başlat, masaüstü kısayolu)
+        args += ["--icon", os.path.join(HERE, "ki-supply.ico")]
     if windowed:
         args.append("--windowed")
     if jlc:

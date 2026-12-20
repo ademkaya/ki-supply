@@ -1,0 +1,53 @@
+"""packaging/msi.py: lisans RTF'i, WiX komutu ve .spec dosyasının tutarlılığı (WiX ve PyInstaller çalıştırılmaz)."""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load():
+    sys.path.insert(0, str(ROOT / "packaging"))
+    try:
+        import msi
+        return msi
+    finally:
+        sys.path.pop(0)
+
+
+def test_license_rtf_escapes_special_and_non_ascii_characters():
+    rtf = load().license_rtf("A\\B {c}\nü İ")
+    assert rtf.startswith("{\\rtf1") and rtf.endswith("}")
+    assert "A\\\\B \\{c\\}" in rtf and "\\par" in rtf and "\\u252?" in rtf and "\\u304?" in rtf
+    assert rtf.isascii()
+
+
+def test_wix_command_has_everything_the_wxs_file_needs():
+    args = load().wix_args("wix", "C:/app", "1.3.0", "l.rtf", "i.ico", "x.wxs", "o.msi")
+    joined = " ".join(args)
+    assert args[:2] == ["wix", "build"] and "-ext WixToolset.UI.wixext" in joined and "-culture en-US" in joined
+    assert "-bindpath app=C:/app" in joined and "-d Version=1.3.0" in joined and "-d LicenseRtf=l.rtf" in joined
+    assert "-d IconFile=i.ico" in joined and args[-3:] == ["-o", "o.msi", "x.wxs"] or args[-1] == "x.wxs"
+    wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
+    for variable in re.findall(r"\$\((\w+)\)", wxs):
+        assert f"-d {variable}=" in joined, variable          # .wxs'in beklediği her değişken komutta verilir
+
+
+def test_spec_builds_the_three_programs_and_the_web_page():
+    spec = (ROOT / "packaging" / "ki-supply.spec").read_text(encoding="utf-8")
+    for name in ("ki-supply", "ki-supply-cli", "ki-supply-mcp"):
+        assert f'"{name}"' in spec
+    for entry in ("gui_entry.py", "cli_entry.py", "mcp_entry.py"):
+        assert (ROOT / "packaging" / entry).is_file() and entry in spec
+    assert "ki_supply/web" in spec and "MERGE(" in spec and "ki-supply.ico" in spec
+
+
+def test_spec_file_is_not_git_ignored():
+    ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    assert "!packaging/ki-supply.spec" in ignore
+
+
+def test_msi_version_follows_the_package_version():
+    import ki_supply
+    assert load().msi_version() == ki_supply.__version__
+    assert re.fullmatch(r"\d+\.\d+\.\d+", ki_supply.__version__)

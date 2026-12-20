@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Per-user MSI (no admin rights): the install folder can be changed and the desktop shortcut is optional. Primary language: English.
-     Derleme (WiX 6 ve WixToolset.UI.wixext 6.0.2):
-       wix build -arch x64 -culture en-US -ext WixToolset.UI.wixext -bindpath app=<PyInstaller onedir folder>
-                 -d Version=1.2.0 -d LicenseRtf=<lisans.rtf> -d IconFile=packaging/ki-supply.ico -o ki-supply-x64.msi packaging/ki-supply.wxs -->
+     Build it with: python packaging/msi.py (see that file for the WiX 6 requirements). -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="ki-supply" Manufacturer="ki-supply" Version="$(Version)" Scope="perUser"
            UpgradeCode="A68D2025-09F6-450A-8476-554471625859" InstallerVersion="500" Language="1033" Compressed="yes">
@@ -26,6 +24,13 @@
       <Files Include="!(bindpath.app)\**" />
     </ComponentGroup>
 
+    <ComponentGroup Id="PathGroup" Directory="INSTALLFOLDER">
+      <Component Id="PathEntry" Guid="*">
+        <Environment Id="PathVariable" Name="PATH" Value="[INSTALLFOLDER]" Action="set" Part="last" Permanent="no" System="no" />
+        <RegistryValue Root="HKCU" Key="Software\ki-supply" Name="path" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
     <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenuShortcut" Guid="*">
         <Shortcut Id="AppShortcut" Name="ki-supply" Description="Part adder for KiCad"
@@ -45,6 +50,9 @@
     <Feature Id="Main" Title="ki-supply" Description="Program files and Start menu shortcut" Level="1" AllowAdvertise="no" AllowAbsent="no" ConfigurableDirectory="INSTALLFOLDER">
       <ComponentGroupRef Id="AppFiles" />
       <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+    <Feature Id="PathFeature" Title="Terminal commands (PATH)" Description="Adds the install folder to your PATH so ki-supply, ki-supply-cli and ki-supply-mcp work in any terminal" Level="1" AllowAdvertise="no">
+      <ComponentGroupRef Id="PathGroup" />
     </Feature>
     <Feature Id="DesktopShortcutFeature" Title="Desktop shortcut" Description="Adds a ki-supply shortcut to the desktop" Level="1" AllowAdvertise="no">
       <ComponentRef Id="DesktopShortcutComponent" />

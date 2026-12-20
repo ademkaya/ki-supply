@@ -100,5 +100,8 @@ def test_builds_use_the_app_icon(target):
     finally:
         sys.path.pop(0)
     icon = [b for a, b in zip(args, args[1:]) if a == "--icon"]
+    if sys.platform != "win32":
+        assert icon == []                                       # Linux'ta PyInstaller .ico simgesini kullanmaz
+        return
     assert len(icon) == 1 and icon[0].replace("\\", "/").endswith("packaging/ki-supply.ico")
     assert Path(icon[0]).read_bytes()[:4] == b"\x00\x00\x01\x00"      # geçerli .ico başlığı

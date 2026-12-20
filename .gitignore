@@ -17,6 +17,7 @@ build/
 dist/
 *.egg-info/
 *.spec
+!packaging/ki-supply.spec
 .pytest_cache/
 
 # Kişisel notlar ve oturum bağlamı depoya girmez
