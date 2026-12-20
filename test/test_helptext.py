@@ -23,4 +23,4 @@ def test_help_lists_every_working_option_but_not_hidden_ones(lang):
     for opt in ("--part", "--lang", "--window", "--library", "--footprint-library", "--models-dir", "--config-dir", "--mode", "--version"):
         assert opt in text, opt
     assert "--bom" not in text and "--column" not in text        # tarayıcı arayüzünde işe yaramayan seçenekler yardımda yok
-    assert max(len(line) for line in text.splitlines()) <= 100   # pencerede de okunaklı kalsın
+    assert max(len(line) for line in text.splitlines()) <= 78    # açılan pencerede satırlar bölünmesin

@@ -126,7 +126,7 @@ def alternatives(api, res, mpn):
     if suggested:
         out.append({"source": "Mouser", "mpn": suggested, "type": "Önerilen yedek", "maker": "", "description": "",
                     "stock": None, "price": "", "url": ""})
-    if api.dk_ok and mpn:
+    if api.dk_ok() and mpn:
         try:
             headers = api._dk_headers()
             api._throttle("dk", api.DK_GAP)

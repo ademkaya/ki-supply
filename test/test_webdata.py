@@ -39,7 +39,7 @@ class FakeHttp:
 
 
 def fake_api(http, dk=True):
-    return type("A", (), {"dk_ok": dk, "http": http, "DK_BASE": "https://dk/search", "DK_GAP": 0,
+    return type("A", (), {"dk_ok": lambda s: dk, "http": http, "DK_BASE": "https://dk/search", "DK_GAP": 0,     # gerçek Api'de dk_ok bir yöntemdir
                           "_dk_headers": lambda s: {}, "_throttle": lambda s, *a: None})()
 
 

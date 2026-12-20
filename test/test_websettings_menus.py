@@ -80,3 +80,15 @@ def test_missing_library_message_points_to_the_settings_screen_not_the_file():
     text = str(e.value)
     assert "Kütüphane sekmesi" in text and "ki-supply-cli set-default-library-path" in text and "ayar dosyasında" not in text
     assert "Settings" in translate.tr_to(text, "en") and "settings file" not in translate.tr_to(text, "en")
+
+
+def test_no_digikey_substitutes_query_without_digikey_keys(env, monkeypatch):
+    from ki_supply import webdata
+
+    class NoNetwork:
+        def get(self, *a, **kw):
+            raise AssertionError("anahtarsız Digi-Key'e sorgu gitmemeli")
+    monkeypatch.setattr(core.Api, "http", property(lambda self: NoNetwork()))
+    api = core.Api(core.load_config() | {"dk_id": "", "dk_secret": ""})
+    found, note = webdata.alternatives(api, {}, "GRM155R60J475ME87")
+    assert found == [] and note == ""
