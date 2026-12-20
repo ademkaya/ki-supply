@@ -70,3 +70,8 @@ def test_uninstall_also_removes_the_fallback_browser_file():
     wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
     assert re.search(r'<RemoveFile[^>]*Name="tarayici.json"[^>]*On="uninstall"', wxs)
     assert 'LocalAppDataFolder' in wxs
+
+
+def test_installing_the_same_version_again_replaces_it_instead_of_adding_a_second_entry():
+    wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
+    assert 'AllowSameVersionUpgrades="yes"' in wxs

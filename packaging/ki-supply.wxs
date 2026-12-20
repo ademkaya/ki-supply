@@ -5,7 +5,7 @@
   <Package Name="ki-supply" Manufacturer="ki-supply" Version="$(Version)" Scope="perUser"
            UpgradeCode="A68D2025-09F6-450A-8476-554471625859" InstallerVersion="500" Language="1033" Compressed="yes">
     <SummaryInformation Description="Part adder for KiCad" />
-    <MajorUpgrade Schedule="afterInstallExecute" DowngradeErrorMessage="A newer version of ki-supply is already installed." />
+    <MajorUpgrade Schedule="afterInstallExecute" AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of ki-supply is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="AppIcon.ico" SourceFile="$(IconFile)" />
