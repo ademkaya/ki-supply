@@ -2,57 +2,62 @@
 """Yardım metinleri (Türkçe ve English; Deutsch için English gösterilir)."""
 
 GUI_HELP = {
-    "tr": """ki-supply {version} – KiCad için parça ekleyici (tarayıcıda açılır)
+    "tr": """ki-supply {version}
+KiCad kütüphanenize elektronik parça ekler: parça numarasını yazarsınız, program\ntedarikçilerde arar; seçtiğiniz parçanın sembolü, footprint'i ve 3D modeli sizin için hazırlanır.
 
-Kullanım: ki-supply [seçenekler]
+Başlatmak için yazmanız yeterli:   ki-supply
+Program tarayıcınızda açılır; ayarları ve API anahtarlarını orada girersiniz.
 
-Seçenekler:
-  --lang tr|en|de              Bu açılış için arayüz dili (ayar dosyası değişmez)
-  --config-dir KLASÖR          Başka bir ayar klasörü (profil) kullanır
-  --library DOSYA              Sembol kütüphanesi (.kicad_sym), yalnız bu oturum için
-  --footprint-library KLASÖR   Footprint klasörü (.pretty), yalnız bu oturum için
-  --models-dir KLASÖR          3D model klasörü, yalnız bu oturum için
-  --window                     Tarayıcı yerine kendi penceresinde açar (pywebview gerekir)
-  --part NUMARA                Açılır açılmaz bu parçayı arar
-  --mode MOD                   Arama modu: auto, only-digikey, only-mouser, only-farnell, only-lcsc (eski list/mpn/mouser... auto sayılır)
-  --bom DOSYA                  (tarayıcı arayüzünde yok; BOM penceresinden aç)
-  --column HARF                (tarayıcı arayüzünde yok)
-  --version                    Sürümü yazar
-  -h, --help                   Bu yardım
+Sık kullanılanlar
+  --part NUMARA        Açılır açılmaz bu parça numarasını arar
+  --lang tr|en|de      Programı bu dilde açar (yalnız bu açılış için)
+  --window             Tarayıcı yerine kendi penceresinde açar (pywebview paketi gerekir)
 
-Örnekler:
-  ki-supply --lang en
-  ki-supply --config-dir D:\\projeA\\ayar --library D:\\projeA\\projeA.kicad_sym
-  ki-supply --part GRM155R60J475ME87 --mode only-mouser
+Başka bir kütüphane ya da ayar kullanmak için (yalnız bu açılış için geçerli)
+  --library DOSYA               Sembol kütüphanesi (.kicad_sym)
+  --footprint-library KLASÖR    Footprint klasörü (.pretty)
+  --models-dir KLASÖR           3D model klasörü
+  --config-dir KLASÖR           Ayrı bir ayar klasörü (örneğin her proje için bir tane)
+  --mode MOD                    Hangi tedarikçilerde aranacağı: auto (varsayılan), only-digikey,
+                                only-mouser, only-farnell, only-lcsc
 
-Ayar dosyası: {config}
-Diğer komutlar: ki-supply-cli (terminal; 'ki-supply-cli help'), ki-supply-mcp (MCP sunucusu; 'ki-supply-mcp --help')
+Örnekler
+  ki-supply --part GRM155R60J475ME87
+  ki-supply --library D:\\projeA\\projeA.kicad_sym --lang tr
+
+Ayarlarınız ve API anahtarlarınız şurada durur: {config}
+Sürüm: ki-supply --version
+
+Aynı işi terminalden yapmak için ki-supply-cli ('ki-supply-cli help'), bir yapay zekâ\nasistanına kullandırmak için ki-supply-mcp ('ki-supply-mcp --help') vardır.
 """,
-    "en": """ki-supply {version} – part adder for KiCad (opens in the browser)
+    "en": """ki-supply {version}
+Adds electronic parts to your KiCad library: type a part number and the program looks it up at the
+suppliers; for the part you pick, the symbol, footprint and 3D model are prepared for you.
 
-Usage: ki-supply [options]
+To start, just run:   ki-supply
+The program opens in your browser; that is where you enter your settings and API keys.
 
-Options:
-  --lang tr|en|de              Interface language for this start (settings file unchanged)
-  --config-dir FOLDER          Use another settings folder (profile)
-  --library FILE               Symbol library (.kicad_sym), this session only
-  --footprint-library FOLDER   Footprint folder (.pretty), this session only
-  --models-dir FOLDER          3D model folder, this session only
-  --window                     Open in its own window instead of the browser (needs pywebview)
-  --part NUMBER                Search this part right after start
-  --mode MODE                  Search mode: auto, only-digikey, only-mouser, only-farnell, only-lcsc (old list/mpn/mouser... count as auto)
-  --bom FILE                   (not in the browser UI; open it from the BOM window)
-  --column LETTER              (not in the browser UI)
-  --version                    Print version
-  -h, --help                   This help
+Handy options
+  --part NUMBER        Start with this part number already searched
+  --lang tr|en|de      Open the program in this language (this start only)
+  --window             Open in its own window instead of the browser (needs pywebview)
 
-Examples:
-  ki-supply --lang en
-  ki-supply --config-dir D:\\projectA\\cfg --library D:\\projectA\\projectA.kicad_sym
-  ki-supply --part GRM155R60J475ME87 --mode only-mouser
+Use another library or settings (this start only)
+  --library FILE                Symbol library (.kicad_sym)
+  --footprint-library FOLDER    Footprint folder (.pretty)
+  --models-dir FOLDER           3D model folder
+  --config-dir FOLDER           A separate settings folder (for example one per project)
+  --mode MODE                   Which suppliers to search: auto (default), only-digikey,
+                                only-mouser, only-farnell, only-lcsc
 
-Settings file: {config}
-Other commands: ki-supply-cli (terminal; 'ki-supply-cli help'), ki-supply-mcp (MCP server; 'ki-supply-mcp --help')
+Examples
+  ki-supply --part GRM155R60J475ME87
+  ki-supply --library D:\\projectA\\projectA.kicad_sym --lang tr
+
+Your settings and API keys are kept in: {config}
+Version: ki-supply --version
+
+To do the same from a terminal use ki-supply-cli ('ki-supply-cli help');\nto let an AI assistant use it, use ki-supply-mcp ('ki-supply-mcp --help').
 """,
 }
 

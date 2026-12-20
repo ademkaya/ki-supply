@@ -6,11 +6,11 @@ from ki_supply import core, gui_args, launch
 
 def test_help_version_and_lang():
     args, text = gui_args.parse(["--help"], "C:/x/ayar.json")
-    assert "--config-dir" in text and "C:/x/ayar.json" in text and "Kullanım" in text
+    assert "--config-dir" in text and "C:/x/ayar.json" in text and "Başlatmak için" in text
     _, en = gui_args.parse(["--lang", "en", "--help"])
-    assert "Usage" in en
+    assert "To start, just run" in en
     _, de = gui_args.parse(["--lang", "de", "--help"])
-    assert "Usage" in de                                   # Deutsch yok: English gösterilir
+    assert "To start, just run" in de                                   # Deutsch yok: English gösterilir
     assert gui_args.parse(["--version"])[1].startswith("ki-supply ")
 
 
