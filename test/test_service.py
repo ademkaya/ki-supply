@@ -2178,3 +2178,34 @@ def test_tme_is_named_wherever_distributors_are_listed(env):
     src = open(server.__file__, encoding="utf-8").read()
     assert not re.search(r"farnell, lcsc[.)]|farnell/lcsc/all", src)
     assert all("tme" in server.DESC_EN[n] for n in ("search_part", "add_distributor", "remove_distributor", "scan_bom"))
+
+
+def test_add_distributor_also_writes_the_manufacturer_name_of_the_filled_slot(fake, monkeypatch):
+    service.add_part(fake, "C25804", confirm=True)
+    nm = service.read_symbol(fake, "C25804")["symbol"]
+    monkeypatch.setattr(service, "_search", lambda cfg, mpn, d=None, lcsc=True: _mouser_res())
+
+    def maker_fields():
+        text = service._read_library(service.resolve_library(fake, None))
+        sym = next(s for s in service._symbols(text) if str(s[1]) == nm)
+        props = core._prop_nodes(sym)
+        return {f: service._prop_text(props, f) for f in ("Manufacturer", "Manufacturer 3") if f in props}
+    before = maker_fields()
+    service.add_distributor(fake, nm, "mouser", confirm=True)
+    after = maker_fields()
+    assert after.get("Manufacturer") == "UNI-ROYAL"                       # Mouser'ın doldurduğu ilk yuvanın üretici adı
+    assert after.get("Manufacturer 3") == before.get("Manufacturer 3")    # öteki yuvanın adına dokunulmadı
+
+
+def test_add_distributor_with_easyeda_files_also_writes_the_manufacturer_name(fake, tmp_path, monkeypatch):
+    _ee_footprint(tmp_path, monkeypatch, FP_TEXT, fake)
+    service.add_part(fake, "C25804", confirm=True)
+    nm = service.read_symbol(fake, "C25804")["symbol"]
+    service.remove_distributor(fake, nm, "lcsc", confirm=True)
+    text = service._read_library(service.resolve_library(fake, None))
+    props = core._prop_nodes(next(s for s in service._symbols(text) if str(s[1]) == nm))
+    assert not service._prop_text(props, "Manufacturer 3")                # LCSC yuvasının üretici adı silinmiş sayılır
+    service.add_distributor(fake, nm, "lcsc", "C25804", confirm=True)
+    text = service._read_library(service.resolve_library(fake, None))
+    props = core._prop_nodes(next(s for s in service._symbols(text) if str(s[1]) == nm))
+    assert service._prop_text(props, "Manufacturer 3")

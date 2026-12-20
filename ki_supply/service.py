@@ -2156,12 +2156,13 @@ def _add_distributor(cfg, query, distributor, number=None, library=None, confirm
                           f"Sembolün üretici numarası: {sym_mpn}\n{label} ürünü: {new_mpn}\n\nYine de eklensin mi?"):
             raise ServiceError("Yazılmadı: " + "; ".join(ui.warnings))
     _n, values, _t = core.build_values(res, core.dist_order(cfg))
-    new_slots = {}
-    for sl in core.DIST_SLOTS:
+    new_slots, new_mfr = {}, {}
+    for src_i, sl in enumerate(core.DIST_SLOTS):
         c = core.canon_dist(values.get(sl[0], ""))
         if c and (values.get(sl[1]) or values.get(sl[2])):
             new_slots[c] = (values[sl[1]], values[sl[2]])
-    plan, notes, edits = [], [], []
+            new_mfr[c] = core.clean(values.get(core.MFR_FIELDS[src_i]))      # bu kaydın üretici adı
+    plan, notes, edits, mfr = [], [], [], {}
     slot_cands = [canon]
     if dkey != "lcsc" and res.get("lcsc") and not skip_lcsc:       # model için temin edilen LCSC verisi: yuvaya yalnız kullanıcı isterse girer
         _lc, _s0 = core.find_lcsc(values)
@@ -2186,6 +2187,8 @@ def _add_distributor(cfg, query, distributor, number=None, library=None, confirm
             notes.append(f"{c} yuvası dolu ({cur[0] or cur[1]}); dokunulmadı. Değiştirmek için önce remove-distributor.")
             continue
         edits += [(props[sl[0]], c), (props[sl[1]], num), (props[sl[2]], mpn)]
+        if new_mfr.get(c) and not _prop_text(props, core.MFR_FIELDS[i]):          # dolu üretici adına dokunulmaz
+            mfr[core.MFR_FIELDS[i]] = new_mfr[c]
         plan.append({"distributor": c, "number": num, "mpn": mpn, "slot": i + 1})
     out = {"symbol": name, "library": path, "distributor": label, "filled": plan, "notes": notes + (res.get("notes") or [])}
     if plan:                                           # bu distribütörün kaydından üretilecek ad (varsayılan cevap: name_source bu distribütörse evet)
@@ -2206,13 +2209,14 @@ def _add_distributor(cfg, query, distributor, number=None, library=None, confirm
         if confirm is not True:
             out.update(written=False, next="Yazmak için aynı komutu dry-run olmadan tekrarla.")
             return out
-        out.update(written=True, backup=_write_text_edits(path, text, edits),
+        out.update(written=True, backup=_write_text_edits(path, text, edits, {name: mfr}),
                    reminder="KiCad açıksa kütüphaneyi yeniden yükle (Sembol Düzenleyici'yi kapatıp aç).")
         return out
     # EasyEDA: var olan sembol güncellenir; çizim/footprint/3D için dosya bazında karar (varsayılan: koru)
     merged = {f: _prop_text(props, f) for f in core.FIELD_NAMES}
     for node, val in edits:
         merged[str(node[1])] = val
+    merged.update(mfr)                                 # doldurulan yuvanın üretici adı (gizli alan)
     lcsc, _slot = core.find_lcsc(merged)
     lcsc = lcsc or core.find_lcsc(values)[0]            # LCSC yuvası boş bırakıldıysa kod arama sonucundan
     pdir, mdir = (cfg.get("pretty_dir") or "").strip(), (cfg.get("model_dir") or "").strip()
