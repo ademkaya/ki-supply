@@ -95,7 +95,7 @@ pip install -e ".[test]"
 python -m pytest
 ```
 
-Decision and plan notes are in [`docs/`](docs). Pushing a `vX.Y.Z` tag runs the tests, the PyPI release and the ready-made files.
+Pushing a `vX.Y.Z` tag runs the tests, the PyPI release and the ready-made files.
 
 KiCad is a trademark of the KiCad project and the Linux Foundation; this project is not affiliated with them.
 
