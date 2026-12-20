@@ -9,9 +9,51 @@ from . import core, ops, service, webbrowsers
 from .translate import DEFAULT_LANG, I18N_ROWS, LANGS, load_packs, pack_rows
 
 SECRETS = ("mouser_key", "dk_id", "dk_secret", "farnell_key", "tme_token", "tme_secret")
-BOOLS = ("lcsc_enabled", "easyeda_enabled", "easyeda_ask")
+BOOLS = ("easyeda_enabled", "easyeda_ask")                 # LCSC tarayıcıda kapatılamaz: anahtarsız kullanıcının tek kaynağıdır
 _HOST = r"[a-z0-9-]+(\.[a-z0-9-]+)+"           # adres olarak kullanılan alanlar: yalnız alan adı
-TEXTS = {"currency": r"[A-Z]{3}", "dk_site": r"[A-Z]{2}", "mouser_site": _HOST, "farnell_store": _HOST, "lang": r"tr|en|de", "web_theme": r"light|dark"}
+TEXTS = {"currency": r"[A-Z]{3}", "dk_site": r"[A-Z]{2}", "mouser_site": _HOST, "farnell_store": _HOST, "lang": r"tr|en|de", "web_theme": r"light|dark", "tme_country": r"[A-Z]{2}|"}
+
+
+def _options(*pairs):
+    return [list(p) for p in pairs]
+
+
+# Ayarlar'daki menüler. Liste bilinen, yaygın değerlerdir (üreticilerin resmî listesi değil); kayıtlı değer listede yoksa o da menüye eklenir.
+CHOICES = {
+    "currency": _options(("EUR", "Euro"), ("USD", "US dollar"), ("GBP", "Pound sterling"), ("CHF", "Swiss franc"), ("PLN", "Zloty"),
+                         ("CZK", "Czech koruna"), ("SEK", "Swedish krona"), ("DKK", "Danish krone"), ("NOK", "Norwegian krone"),
+                         ("HUF", "Forint"), ("CAD", "Canadian dollar"), ("AUD", "Australian dollar"), ("JPY", "Yen")),
+    "dk_site": _options(("DE", "Germany"), ("US", "United States"), ("CA", "Canada"), ("AT", "Austria"), ("BE", "Belgium"),
+                        ("FR", "France"), ("IT", "Italy"), ("ES", "Spain"), ("NL", "Netherlands"), ("DK", "Denmark"),
+                        ("FI", "Finland"), ("SE", "Sweden"), ("NO", "Norway"), ("IE", "Ireland"), ("PL", "Poland"),
+                        ("CZ", "Czechia"), ("CH", "Switzerland"), ("PT", "Portugal"), ("GR", "Greece")),
+    "mouser_site": _options(("www.mouser.de", "Germany"), ("www.mouser.com", "International / United States"),
+                            ("uk.mouser.com", "United Kingdom"), ("ca.mouser.com", "Canada"), ("www.mouser.at", "Austria"),
+                            ("www.mouser.be", "Belgium"), ("www.mouser.fr", "France"), ("www.mouser.it", "Italy"),
+                            ("www.mouser.es", "Spain"), ("www.mouser.nl", "Netherlands"), ("www.mouser.dk", "Denmark"),
+                            ("www.mouser.fi", "Finland"), ("www.mouser.se", "Sweden"), ("www.mouser.ch", "Switzerland"),
+                            ("www.mouser.pl", "Poland"), ("www.mouser.cz", "Czechia")),
+    "farnell_store": _options(("de.farnell.com", "Germany"), ("uk.farnell.com", "United Kingdom"), ("www.farnell.com", "Europe"),
+                              ("at.farnell.com", "Austria"), ("be.farnell.com", "Belgium"), ("fr.farnell.com", "France"),
+                              ("it.farnell.com", "Italy"), ("es.farnell.com", "Spain"), ("nl.farnell.com", "Netherlands"),
+                              ("dk.farnell.com", "Denmark"), ("fi.farnell.com", "Finland"), ("se.farnell.com", "Sweden"),
+                              ("no.farnell.com", "Norway"), ("ie.farnell.com", "Ireland"), ("pl.farnell.com", "Poland"),
+                              ("cz.farnell.com", "Czechia"), ("pt.farnell.com", "Portugal"), ("ch.farnell.com", "Switzerland")),
+    "tme_country": _options(("", "Digi-Key sitesiyle aynı"), ("PL", "Poland"), ("DE", "Germany"), ("AT", "Austria"),
+                            ("FR", "France"), ("IT", "Italy"), ("ES", "Spain"), ("NL", "Netherlands"), ("BE", "Belgium"),
+                            ("CZ", "Czechia"), ("SK", "Slovakia"), ("HU", "Hungary"), ("RO", "Romania"), ("GB", "United Kingdom"),
+                            ("SE", "Sweden"), ("DK", "Denmark"), ("FI", "Finland"), ("NO", "Norway"), ("IE", "Ireland"),
+                            ("PT", "Portugal"), ("CH", "Switzerland"), ("US", "United States")),
+}
+
+
+def choices(cfg):
+    """Ayar alanlarının menü seçenekleri; ayarda kayıtlı değer listede yoksa sona eklenir (eski değer kaybolmaz)."""
+    out = {}
+    for key, options in CHOICES.items():
+        current = str(cfg.get(key) or "")
+        out[key] = options + ([[current, current]] if current and current not in {o[0] for o in options} else [])
+    return out
 
 
 def _number(value):
@@ -244,7 +286,7 @@ def settings(cfg):
             "values": {**{k: bool(cfg.get(k)) for k in BOOLS}, **{k: str(cfg.get(k) or "") for k in TEXTS},
                        "web_browser": webbrowsers.saved(cfg), "dist_order": core.dist_order(cfg),
                        "name_source": core.name_source(cfg)},
-            "languages": languages(), "browsers": list(webbrowsers.installed()),
+            "choices": choices(cfg), "languages": languages(), "browsers": list(webbrowsers.installed()),
             "paths": {k: str(cfg.get(k) or "") for k in ("library", "pretty_dir", "model_dir")}}
 
 

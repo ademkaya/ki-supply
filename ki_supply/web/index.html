@@ -529,8 +529,8 @@ $("#live").onclick = async () => { if (!await leaveOk()) return;
   }).finally(() => { liveRunning.delete(key); liveShow(); if (liveRunning.has(curKey())) say("Dağıtıcılardan güncel veri alınıyor…"); }); };
 
 const KEYS = {mouser_key: "Mouser anahtarı", dk_id: "Digi-Key Client ID", dk_secret: "Digi-Key Secret", farnell_key: "Farnell anahtarı", tme_token: "TME token", tme_secret: "TME secret"};
-const VALUES = {currency: "Para birimi", dk_site: "Digi-Key sitesi", mouser_site: "Mouser sitesi", farnell_store: "Farnell mağazası", lang: "Dil",
-                lcsc_enabled: "LCSC kullan", easyeda_enabled: "Kaydederken sembol, footprint ve 3D modeli indir"};
+const VALUES = {currency: "Para birimi", dk_site: "Digi-Key sitesi", mouser_site: "Mouser sitesi", farnell_store: "Farnell mağazası",
+                tme_country: "TME mağazası", lang: "Dil", easyeda_enabled: "Kaydederken sembol, footprint ve 3D modeli indir"};
 function withBrowse(input) {                       // yol kutusu + klasör seçme penceresi
   const box = el("div"), pick = el("button", "Seç…", {type: "button"}); box.className = "sheet";
   pick.onclick = () => folders({path: input.value}, chosen => { input.value = chosen; input.dispatchEvent(new Event("change")); });
@@ -600,6 +600,11 @@ $("#settings").onclick = () => run("Ayarlar okunuyor…", async () => {
       const menu = el("select", undefined, {name: k});
       menu.append(...Object.entries(s.languages || {tr: "Türkçe", en: "English", de: "Deutsch"}).map(([value, text]) => el("option", text, {value})));
       menu.value = s.values.lang || "en"; rows.push(el("label", label), menu); continue;
+    }
+    if (s.choices && s.choices[k]) {                // site, mağaza ve para birimi menüden seçilir
+      const menu = el("select", undefined, {name: k});
+      menu.append(...s.choices[k].map(([value, text]) => el("option", value ? `${value} – ${text}` : text, {value})));
+      menu.value = s.values[k]; rows.push(el("label", label), menu); continue;
     }
     const v = s.values[k], input = el("input", undefined, typeof v === "boolean" ? {type: "checkbox", name: k} : {name: k, value: v});
     if (typeof v === "boolean") input.checked = v; rows.push(el("label", label), input);

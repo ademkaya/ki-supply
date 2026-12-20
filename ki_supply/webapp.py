@@ -313,7 +313,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed():
             return self._send(403, {"error": "Yetkisiz istek."})
         try:
-            out = fn(core.load_config())
+            cfg = core.load_config()
+            cfg["lcsc_enabled"] = True                      # LCSC tarayıcıda kapatılamaz; eski ayar kapatmış olsa da açık sayılır
+            out = fn(cfg)
         except service.ServiceError as e:
             return self._send(400, {"error": str(e)})
         except Exception as e:  # noqa  (sayfaya iz dökülmez)

@@ -1065,7 +1065,7 @@ def resolve_library(cfg, library):
     """Yalnızca ayardaki kütüphane ya da aynı klasördeki .kicad_sym dosyaları kabul edilir."""
     lib = (cfg.get("library") or "").strip()
     if not lib:
-        raise ServiceError("Sembol kütüphanesi ayarlanmamış; ayar dosyasında 'library' alanını doldur.")
+        raise ServiceError("Sembol kütüphanesi ayarlanmamış; Ayarlar'daki Kütüphane sekmesinden seç (terminalde: ki-supply-cli set-default-library-path KLASÖR).")
     library = (library or "").strip()
     if not library or library == lib:
         return lib
