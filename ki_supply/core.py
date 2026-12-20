@@ -6669,7 +6669,7 @@ def migrate_legacy_config():
 def load_config():
     cfg = {"mouser_key": "", "dk_id": "", "dk_secret": "", "farnell_key": "",
            "farnell_store": "de.farnell.com", "lcsc_enabled": True,
-           "dk_site": "DE", "currency": "EUR", "mouser_site": "www.mouser.de", "lang": "tr",
+           "dk_site": "DE", "currency": "EUR", "mouser_site": "www.mouser.de", "lang": "en",
            "model_dir": "", "model_var": "", "easyeda_enabled": True, "easyeda_ask": True, "library": "",
            "pretty_dir": "", "default_project": "", "tme_token": "", "tme_secret": "", "dist_order": ["Mouser", "Digikey", "LCSC", "Farnell", "TME"], "name_source": "Digikey", "bom_path": "", "bom_col": "",
            "bom_mpn_col": "", "bom_dk_col": ""}

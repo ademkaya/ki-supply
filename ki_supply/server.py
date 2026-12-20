@@ -16,6 +16,7 @@ from pathlib import Path
 from . import __version__, core, helptext, ops, service
 from .localize import localize
 from .service import ServiceError
+from .translate import resolve_lang
 
 TOOLS = ("usage_guide", "search_part", "pick_part", "get_part", "add_parts", "add_from_bom", "scan_bom", "list_parts",
          "find_in_library", "get_field", "update_symbol_field", "fill_distributors", "add_distributor", "fetch_files",
@@ -856,9 +857,7 @@ def main(argv=None):
     except _ArgError as e:
         print(f"ki-supply-mcp: {e}\n\nYardım / help: ki-supply-mcp --help", file=sys.stderr)
         return 2
-    lang = args.lang or os.environ.get("KI_SUPPLY_LANG") or "tr"
-    if lang not in ("tr", "en", "de"):
-        lang = "tr"
+    lang = resolve_lang(args.lang)
     if args.help:
         print(helptext.pick(helptext.MCP_HELP, lang).format(version=__version__))
         return 0

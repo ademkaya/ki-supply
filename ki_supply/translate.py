@@ -1,10 +1,20 @@
 # -*- coding: utf-8 -*-
 """Çeviri tablosu ve çeviri işlevi (tkinter içermez; arayüz de MCP sunucusu da kullanır)."""
 import json
+import os
 import re
 from pathlib import Path
 
 LANGS = {"tr": "Türkçe", "en": "English", "de": "Deutsch"}
+DEFAULT_LANG = "en"                          # ayar ya da --lang yoksa; metinler Türkçe yazılır, "tr" çeviri yapılmaz demektir
+
+
+def resolve_lang(explicit=None):
+    """--lang, sonra KI_SUPPLY_LANG, sonra varsayılan dil (İngilizce); tanınmayan değer atlanır."""
+    for value in (explicit, os.environ.get("KI_SUPPLY_LANG")):
+        if value in LANGS:
+            return value
+    return DEFAULT_LANG
 # Çeviri tablosu: (Türkçe, English, Deutsch) — "{}" = değişken; çevirilerde {0}, {1}... sırası değiştirilebilir
 I18N_ROWS = [
 # --- pencere, üst satır, alt satır

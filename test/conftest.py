@@ -27,6 +27,12 @@ def cli_json_by_default(monkeypatch):
     monkeypatch.setenv("KI_SUPPLY_JSON", "1")
 
 
+@pytest.fixture(autouse=True)
+def turkish_by_default(monkeypatch):
+    """Varsayılan dil İngilizce; mevcut testler Türkçe metinleri denetler, o yüzden Türkçe istenir. Varsayılan dil testleri bunu kaldırır."""
+    monkeypatch.setenv("KI_SUPPLY_LANG", "tr")
+
+
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     """Her test için ayrı ayar klasörü, kütüphane, footprint ve 3D klasörü."""

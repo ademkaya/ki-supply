@@ -6,7 +6,7 @@ import re
 from urllib.parse import quote
 
 from . import core, ops, service, webbrowsers
-from .translate import I18N_ROWS, LANGS, load_packs, pack_rows
+from .translate import DEFAULT_LANG, I18N_ROWS, LANGS, load_packs, pack_rows
 
 SECRETS = ("mouser_key", "dk_id", "dk_secret", "farnell_key", "tme_token", "tme_secret")
 BOOLS = ("lcsc_enabled", "easyeda_enabled", "easyeda_ask")
@@ -229,11 +229,13 @@ def languages():
 
 
 def translations(cfg):
-    lang = cfg.get("lang")
+    lang = cfg.get("lang") or DEFAULT_LANG
+    if lang == "tr":
+        return {"lang": "tr", "rows": []}
     if lang in ("en", "de"):
         return {"lang": lang, "rows": [[row[0], row[1 if lang == "en" else 2]] for row in I18N_ROWS]}
     pack = packs().get(lang)
-    return {"lang": lang, "rows": pack_rows(pack)} if pack else {"lang": "tr", "rows": []}
+    return {"lang": lang, "rows": pack_rows(pack)} if pack else translations({"lang": DEFAULT_LANG})
 
 
 def settings(cfg):

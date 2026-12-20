@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from . import __version__, core, helptext, menu, ops, render, service, spinner, state
+from .translate import resolve_lang
 from .ops import _ver, doctor_checks, linux_desktop_entry, list_backups, windows_shortcut_script  # noqa: F401  (testler ve eski içe aktarmalar)
 from .localize import localize
 
@@ -21,7 +22,7 @@ class CliError(Exception):
 
 
 def _lang(args):
-    return getattr(args, "lang", None) or os.environ.get("KI_SUPPLY_LANG") or "tr"
+    return resolve_lang(getattr(args, "lang", None))
 
 
 def show(make, args, colorizer=None):

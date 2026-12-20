@@ -53,8 +53,23 @@ def test_web_rows_use_the_pack_and_fall_back_to_english(cfgdir):
     assert out["lang"] == "es" and rows["Kütüphane"] == "Biblioteca" and rows["Koyu tema"] == "Dark theme"
 
 
-def test_language_without_a_pack_stays_turkish(cfgdir):
-    assert webdata.translations({"lang": "fr"}) == {"lang": "tr", "rows": []}
+def test_language_without_a_pack_falls_back_to_english(cfgdir):
+    out = webdata.translations({"lang": "fr"})
+    assert out["lang"] == "en" and out["rows"]
+
+
+def test_default_language_is_english(cfgdir, monkeypatch):
+    monkeypatch.delenv("KI_SUPPLY_LANG", raising=False)
+    assert translate.resolve_lang(None) == "en"
+    assert core.load_config()["lang"] == "en"
+    assert webdata.translations({})["lang"] == "en" and webdata.translations({})["rows"]
+
+
+def test_explicit_language_beats_the_environment_and_the_default(monkeypatch):
+    monkeypatch.setenv("KI_SUPPLY_LANG", "de")
+    assert translate.resolve_lang(None) == "de" and translate.resolve_lang("tr") == "tr"
+    monkeypatch.setenv("KI_SUPPLY_LANG", "xx")
+    assert translate.resolve_lang(None) == "en" and translate.resolve_lang("zz") == "en"
 
 
 def test_settings_list_built_in_and_pack_languages(cfgdir):
