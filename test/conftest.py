@@ -39,7 +39,7 @@ def env(tmp_path, monkeypatch):
     cfgdir = tmp_path / "cfg"
     cfgdir.mkdir()
     monkeypatch.setattr(core, "APP_DIR", str(cfgdir))
-    monkeypatch.setattr(core, "CONFIG_PATH", str(cfgdir / "ayar.json"))
+    monkeypatch.setattr(core, "CONFIG_PATH", str(cfgdir / "settings.json"))
     monkeypatch.setattr(core, "TEMPLATE_DIR", str(cfgdir / "sembol_sablonlari"))
     monkeypatch.setattr(core, "LOG_PATH", str(cfgdir / "hata.log"))
     (tmp_path / "udmu.pretty").mkdir()

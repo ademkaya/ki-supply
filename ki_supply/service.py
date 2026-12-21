@@ -173,6 +173,17 @@ def docs_note(cfg, res):
         return ""
 
 
+def save_part_photo(cfg, mdir, symbol, res):
+    """Parça resmini yazar. Kayıtlı resmin üzerine yalnız ilk sıradaki distribütörün resmi yazılır. Yazıldıysa True."""
+    from . import ops
+    order = core.dist_order(cfg)
+    if ops.part_image_path(mdir, symbol):
+        first = core.IMAGE_KEYS[next(n for n in order if n != "LCSC")]
+        res = {first: (res or {}).get(first)}
+    img = _part_image(res, order)
+    return bool(img is not None and ops.save_part_image(mdir, symbol, img))
+
+
 def save_part_docs(cfg, symbol, res, note=None):
     """Dönüş: çıktıya eklenecek satırlar. Yazılamaması parçanın eklenmesini bozmaz."""
     from . import ops
@@ -185,8 +196,11 @@ def save_part_docs(cfg, symbol, res, note=None):
         shown = dict(res, notes=([note] if note else []) + list(res.get("notes") or []))
         if ops.save_part_info(mdir, symbol, core.info_text(shown, (cfg.get("currency") or "").strip())):
             done.append("Stok ve teknik bilgi kaydedildi.")
-        img = _part_image(res, core.dist_order(cfg))
-        done.append("Parça resmi kaydedildi." if img is not None and ops.save_part_image(mdir, symbol, img) else "Parça resmi kaydedilemedi.")
+        kept = bool(ops.part_image_path(mdir, symbol))
+        if save_part_photo(cfg, mdir, symbol, res):
+            done.append("Parça resmi kaydedildi.")
+        else:
+            done.append("Kayıtlı parça resmi korundu." if kept else "Parça resmi kaydedilemedi.")
         return done
     except Exception:  # noqa
         core.log_error("Parça belgeleri yazılamadı:\n" + traceback.format_exc())

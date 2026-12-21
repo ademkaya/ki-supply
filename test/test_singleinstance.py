@@ -93,7 +93,7 @@ def test_each_config_folder_has_its_own_session(env, monkeypatch, tmp_path):
     try:
         other = tmp_path / "baska"
         other.mkdir()
-        monkeypatch.setattr(core, "CONFIG_PATH", str(other / "ayar.json"))
+        monkeypatch.setattr(core, "CONFIG_PATH", str(other / "settings.json"))
         assert webinstance.running_url() is None            # başka ayar klasörü (profil) ayrı oturumdur
     finally:
         s.shutdown(); s.server_close()

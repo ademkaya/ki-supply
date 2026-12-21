@@ -95,3 +95,28 @@ def test_language_template_goes_into_the_installed_program_and_the_source_packag
     assert '"languages"' in spec and "template.json" in spec
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert '"languages"' in pyproject.split("[tool.hatch.build.targets.sdist]")[1]
+
+
+def test_last_page_before_install_lists_the_folder_and_the_size(tmp_path):
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "a").write_bytes(b"x" * 1024 * 1024)
+    (tmp_path / "sub" / "b").write_bytes(b"x" * 1024 * 1024 * 2)
+    assert load().install_size_mb(str(tmp_path)) == 3
+    assert "-d InstallSizeMB=3" in " ".join(load().wix_args("wix", str(tmp_path), "1.0", "l", "i", "x", "o"))
+    wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
+    assert re.search(r'<Property Id="KISUPPLYSIZE" Value="\$\(InstallSizeMB\)"', wxs)
+    wxl = (ROOT / "packaging" / "ki-supply.en-us.wxl").read_text(encoding="utf-8")
+    text = re.search(r'Id="VerifyReadyDlgInstallText" Value="([^"]+)"', wxl).group(1)
+    assert "[INSTALLFOLDER]" in text and "[KISUPPLYSIZE] MB" in text
+
+
+def test_progress_lines_are_plain_text_without_unfilled_placeholders():
+    wxs = (ROOT / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
+    texts = dict(re.findall(r'<ProgressText Action="(\w+)" Message="([^"]*)"', wxs))
+    assert texts["InstallFiles"] == "Copying new files..."
+    for action in ("RemoveFiles", "WriteRegistryValues", "RemoveRegistryValues", "CreateShortcuts", "RemoveShortcuts",
+                   "WriteEnvironmentStrings", "RemoveEnvironmentStrings",
+                   "CostInitialize", "FileCost", "CostFinalize", "FindRelatedProducts", "InstallValidate", "ProcessComponents",
+                   "RegisterProduct", "PublishFeatures", "RemoveExistingProducts", "Rollback"):
+        assert texts[action].endswith("..."), action
+    assert not any("[" in text for text in texts.values()) and "Template=" not in wxs

@@ -36,10 +36,17 @@ def license_rtf(text):
     return "{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Arial;}}\\f0\\fs20 " + "".join(out) + "}"
 
 
+def install_size_mb(folder):
+    """Kurulacak dosyaların toplam boyutu (MB, yukarı yuvarlanır)."""
+    total = sum(os.path.getsize(os.path.join(d, f)) for d, _dirs, files in os.walk(folder) for f in files)
+    return -(-total // (1024 * 1024))
+
+
 def wix_args(wix, app_dir, version, rtf, icon, wxs, out):
     return [wix, "build", "-arch", "x64", "-culture", "en-US", "-ext", "WixToolset.UI.wixext", "-ext", "WixToolset.Util.wixext",
             "-loc", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ki-supply.en-us.wxl"),
             "-bindpath", f"app={app_dir}", "-d", f"Version={version}", "-d", f"LicenseRtf={rtf}", "-d", f"IconFile={icon}",
+            "-d", f"InstallSizeMB={install_size_mb(app_dir)}",
             "-o", out, wxs]
 
 

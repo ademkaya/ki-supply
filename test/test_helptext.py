@@ -14,7 +14,8 @@ def test_help_explains_what_it_is_and_how_to_start(lang, intro, start):
     text = help_text(lang)
     assert intro in text and start in text
     assert text.index(start) < text.index("--part") < text.index("--library")     # önce başlatma, sonra seçenekler
-    assert "AYAR" in text and "1.3.0" in text
+    from ki_supply import __version__
+    assert "AYAR" in text and __version__ in text
 
 
 @pytest.mark.parametrize("lang", ["en", "tr"])

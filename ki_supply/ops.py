@@ -126,7 +126,8 @@ def list_parts(cfg, library=None, filter_text=None, limit=None, offset=None, pag
         for sym in core.top_symbols(core.parse_sexpr(service._read_library(path))):
             props = {str(c[1]): str(c[2]) for c in sym if core.is_node(c, "property") and len(c) > 2}
             dists = [props.get(sl[0], "") for sl in core.DIST_SLOTS if props.get(sl[1], "").strip() or props.get(sl[2], "").strip()]
-            info[str(sym[1])] = (props.get("Manufacturer Product Number", ""), [d for d in dists if d], props)
+            mpn = next((props[f].strip() for f in core.PART_NUMBER_FIELDS if props.get(f, "").strip()), "")
+            info[str(sym[1])] = (mpn, [d for d in dists if d], props)
     q = str(filter_text or "").strip().lower()
     matched = []
     for i, n in rows:

@@ -1,12 +1,14 @@
 """Toplu güncelleme: eksik alanlar, boş bilgiler ve güncel veri tek işte. Geçici klasörler."""
 import copy
+import os
 import time
 
+import pytest
 from conftest import fake_lcsc_result
 
 from ki_supply import core, service, webapp, webdata
 
-from test_webapp import call, srv  # noqa: F401
+from test_webapp import call, srv, use_local  # noqa: F401
 
 OLD = ('(kicad_symbol_lib (version 20231120) (generator "t")\n'
        ' (symbol "R1"\n  (property "Reference" "R" (at 0 0 0))\n  (property "Value" "benim" (at 0 0 0))\n'
@@ -82,3 +84,20 @@ def test_the_job_waits_until_the_page_has_shown_each_part(srv, env, monkeypatch)
     time.sleep(0.5)
     assert call(srv, "/api/update/status", {})[1]["done"] == 2
     call(srv, "/api/update/next", {})
+
+
+@pytest.mark.parametrize("default_library", ["kept", "not set"])
+def test_update_all_works_on_the_local_library_when_it_is_the_target(srv, env, monkeypatch, tmp_path, default_library):
+    setup(env, monkeypatch)
+    folder = use_local(env, tmp_path)
+    local = call(srv, "/api/library")[1]["library"]
+    os.makedirs(os.path.dirname(local), exist_ok=True)
+    open(local, "w", encoding="utf-8").write(OLD)
+    if default_library == "not set":                     # eski ayar dosyası: varsayılan kütüphane hiç yazılmamış
+        core.save_config(dict(core.load_config(), library=""))
+    status, out = call(srv, "/api/update/plan", {})
+    assert status == 200, out
+    assert str(folder) in out["library"] and out["symbols"] == 2
+    assert run(srv)["total"] == 2
+    assert "Datasheet" in open(local, encoding="utf-8").read()
+    assert open(env["library"], encoding="utf-8").read() == OLD          # varsayılana dokunulmadı

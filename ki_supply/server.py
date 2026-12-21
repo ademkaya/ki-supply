@@ -823,6 +823,54 @@ def install_lmstudio(path=None, extra_args=()):
     return 0, f"Kayıt eklendi: {path}\nYedek: {backup}\nLM Studio'da sunucuyu yeniden başlat."
 
 
+CLIENTS = ("lmstudio", "claude-desktop", "claude-code", "codex")
+CLI_CLIENTS = {"claude-code": ("claude", ("mcp", "add", "--scope", "user", "ki-supply", "--")),
+               "codex": ("codex", ("mcp", "add", "ki-supply", "--"))}          # ChatGPT masaüstü de Codex ayarını okur
+
+
+def claude_desktop_path():
+    if os.name == "nt":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path.home() / ".config"
+    return base / "Claude" / "claude_desktop_config.json"
+
+
+def install_client(client, path=None, extra_args=()):
+    """ki-supply'yi seçilen yapay zekâ istemcisine kaydeder. Dönüş: (kod, ileti)."""
+    if client == "lmstudio":
+        return install_lmstudio(path, extra_args)
+    entry = server_entry(extra_args)
+    if client in CLI_CLIENTS:                                 # istemcinin kendi komutu: dosyasına elle yazılmaz
+        exe, middle = CLI_CLIENTS[client]
+        command = [*middle, entry["command"], *entry["args"]]
+        shown = subprocess.list2cmdline([exe, *command])
+        found = shutil.which(exe)
+        if not found:
+            return 1, f"{exe} komutu bulunamadı. İstemciyi kurduktan sonra şunu çalıştır:\n{shown}"
+        done = subprocess.run([found, *command], capture_output=True, text=True)
+        if done.returncode:
+            return 1, f"Kayıt eklenemedi:\n{(done.stderr or done.stdout).strip()}\n{shown}"
+        return 0, f"Kayıt eklendi: {shown}"
+    path = Path(path) if path else claude_desktop_path()
+    snippet = json.dumps({"mcpServers": {"ki-supply": entry}}, indent=2, ensure_ascii=False)
+    if not path.parent.is_dir():
+        return 1, f"Claude Desktop bulunamadı: {path.parent}\nElle ekle:\n{snippet}"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8") or "{}") if path.exists() else {}
+        if not isinstance(data, dict) or not isinstance(data.setdefault("mcpServers", {}), dict):
+            raise ValueError("mcpServers bir nesne değil")
+    except ValueError as e:
+        return 1, f"Ayar dosyası okunamadı ({e}); dokunulmadı. Elle ekle:\n{snippet}"
+    if path.exists():
+        shutil.copy2(path, path.with_name(path.name + ".bak"))
+    data["mcpServers"]["ki-supply"] = entry
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return 0, f"Kayıt eklendi: {path}\nClaude Desktop'ı tamamen kapatıp yeniden aç."
+
+
 class _ArgError(Exception):
     pass
 
@@ -834,7 +882,7 @@ class _Parser(argparse.ArgumentParser):
 
 def build_parser():
     ap = _Parser(prog="ki-supply-mcp", add_help=False)
-    ap.add_argument("--install", action="store_true")
+    ap.add_argument("--install", nargs="?", const="lmstudio", choices=CLIENTS)
     ap.add_argument("--config", action="store_true")
     ap.add_argument("--config-dir")
     ap.add_argument("--read-only", action="store_true")
@@ -881,8 +929,8 @@ def main(argv=None):
             extra += ["--lang", args.lang]
         if args.log_file:
             extra += ["--log-file", str(Path(args.log_file).resolve())]
-        code, msg = install_lmstudio(extra_args=extra)
-        print(msg)
+        code, msg = install_client(args.install, extra_args=extra)
+        print(localize(msg, lang))
         return code
     if args.single:
         build_single_server(read_only=args.read_only, lang=lang).run()

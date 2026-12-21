@@ -35,4 +35,4 @@ def test_terminal_menu_walks_the_pages(library, monkeypatch, capsys):
     monkeypatch.setattr(cli, "_input", lambda q, info=None: next(answers))
     assert cli.main(["list", "--limit", "3"]) == 0
     out = capsys.readouterr().out
-    assert out.count("PART0") == 2 and "PART3" in out and core
+    assert out.count('"mpn": "PART0"') == 2 and "PART3" in out and core

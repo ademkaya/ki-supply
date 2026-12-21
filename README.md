@@ -1,49 +1,60 @@
-# ki-supply
+<p align="center"><img src="https://raw.githubusercontent.com/ademkaya/ki-supply/main/images/icon.png" width="96" alt="ki-supply"></p>
 
-Type a part number; ki-supply looks it up at the suppliers, collects stock, prices and technical data, and adds the part
-to your KiCad symbol library as a ready-made entry (symbol, footprint, 3D model, datasheet and distributor numbers).
+<h1 align="center">ki-supply</h1>
 
-**Five sources, all optional:** Mouser, Digi-Key, Farnell, TME and LCSC. Enter the API key of whichever you want to use and
-data is fetched only from those. A source without a key is not queried, and the program works without it. LCSC needs no key.
+<p align="center">Type a part number and get a ready-made KiCad library entry:<br>symbol, footprint, 3D model, datasheet, distributor numbers, stock and prices.</p>
 
-## What it does
+<p align="center"><a href="#install">Install</a> · <a href="#start">Start</a> · <a href="#sources">Sources</a> · <a href="#languages">Languages</a> · <a href="#mcp-server">MCP</a></p>
 
-- **Part search:** Search by manufacturer part number or by text. For every source it shows stock, unit price breaks, lifecycle status and equivalent (substitute) parts.
-- **Add to your KiCad library:** Writes the symbol with a 22-field layout. Each distributor's order number, manufacturer part number and manufacturer name go into separate fields.
-- **Drawings and model:** Downloads the symbol drawing, the footprint and the 3D model (EasyEDA) from the LCSC number.
-- **BOM:** Scans an Excel BOM and adds the parts that are missing from your library in one go.
-- **Library maintenance:** Footprint review, filling in missing data, checking, restoring from a backup.
-- **Three interfaces:** Browser, terminal command and MCP server (for AI tools such as Claude and LM Studio). English by default; Turkish and German are built in, and you can add your own language (see [Languages](#languages)).
+![ki-supply in the browser](https://raw.githubusercontent.com/ademkaya/ki-supply/main/images/ui.png)
 
-## Installation
+## Features
+
+- **Search** by part number or text: stock, price breaks, lifecycle status and substitutes.
+- **Add to your KiCad library**, with each distributor's order number in its own field.
+- **Footprint and 3D model** download (EasyEDA, via the LCSC number).
+- **BOM:** add all parts of an Excel BOM that your library is missing.
+- **Maintenance:** footprint review, filling in missing data, checking, restoring backups.
+- **Use it** in the browser, in the terminal, or from AI tools (MCP).
+
+Every field of a part is editable in one place:
+
+![Fields of one library part](https://raw.githubusercontent.com/ademkaya/ki-supply/main/images/fields.png)
+
+## Install
 
 ```bash
-pip install ki-supply
+pip install ki-supply        # or: uv tool install ki-supply
 ```
 
-If you don't have Python, install [uv](https://docs.astral.sh/uv/) and run `uv tool install ki-supply`. On Windows you can instead
-download the MSI installer (`ki-supply-<version>-x64.msi`) from the [Releases](https://github.com/ademkaya/ki-supply/releases) page. It installs
-for your user without admin rights, lets you pick the folder, adds a Start menu shortcut (and optionally a desktop shortcut) and puts
-`ki-supply`, `ki-supply-cli` and `ki-supply-mcp` on your PATH. It is unsigned, so Windows SmartScreen shows a warning the first time
-(More info, then Run anyway). Linux has a single ready-made file on the same page.
-Python 3.10 or newer is required.
+Python 3.10 or newer is required. Without Python, download from [Releases](https://github.com/ademkaya/ki-supply/releases):
 
-## Getting started
+- **Windows:** `ki-supply-<version>-x64.msi` (no admin rights). It is unsigned: if SmartScreen warns, choose **More info**, then **Run anyway**.
+- **Linux:** ready-made files `ki-supply-linux-x64`, `ki-supply-cli-linux-x64` and `ki-supply-mcp-linux-x64`.
 
-1. Run `ki-supply`. The interface opens in your browser (`--window` opens it in its own window: `pip install "ki-supply[window]"`).
-2. Enter the keys of the sources you want to use in **Settings** (see below).
-3. Choose your library folder, type the part number, press **Search**, then press **Save**.
+## Start
 
-| Command | What it does |
+1. Run `ki-supply`. It opens in your browser (`--window` for its own window: `pip install "ki-supply[window]"`).
+2. In **Settings**, enter the keys of the sources you want.
+3. Choose your library folder, type a part number, press **Search**, then **Save**.
+
+| Command | |
 | --- | --- |
-| `ki-supply` | Browser interface |
-| `ki-supply-cli` | The same operations from the terminal (`ki-supply-cli help`) |
-| `ki-supply-mcp` | MCP server (`ki-supply-mcp --help`) |
+| `ki-supply` | Browser interface (`--part NUMBER` searches at once) |
+| `ki-supply-cli` | Terminal (`ki-supply-cli help`; `doctor` checks the installation) |
+| `ki-supply-mcp` | MCP server |
 
-All of them have `--help`. `--lang tr|en|de` sets the language, `--config-dir FOLDER` selects a separate profile and `--library FILE`
-selects the library for that session only. `ki-supply --part NUMBER` searches for that part as soon as it opens. `ki-supply-cli doctor` checks your installation.
+Common options: `--lang tr|en|de`, `--config-dir FOLDER` (separate profile), `--library FILE` (this session only).
 
-## Sources and API keys
+## Terminal and AI assistants
+
+| Terminal | AI assistant via MCP (illustration) |
+| :---: | :---: |
+| [![Terminal session](https://raw.githubusercontent.com/ademkaya/ki-supply/main/images/cli.png)](https://raw.githubusercontent.com/ademkaya/ki-supply/main/images/cli.png) | [![Using ki-supply from an AI assistant](https://raw.githubusercontent.com/ademkaya/ki-supply/main/images/mcp.png)](https://raw.githubusercontent.com/ademkaya/ki-supply/main/images/mcp.png) |
+
+## Sources
+
+All optional; only the ones you have a key for are queried.
 
 | Source | Key | Setting names |
 | --- | --- | --- |
@@ -51,49 +62,36 @@ selects the library for that session only. `ki-supply --part NUMBER` searches fo
 | Digi-Key | Client ID and secret | `dk_id`, `dk_secret` |
 | Farnell | API key | `farnell_key` |
 | TME | Token and secret | `tme_token`, `tme_secret` |
-| LCSC | Not needed (can be turned off in Settings) | `lcsc_enabled` |
+| LCSC | Not needed | `lcsc_enabled` |
 
-You get the keys from your own accounts; check each site's terms of service. LCSC endpoints are unofficial and can change without notice.
-The source order (which source supplies the name, which comes first) is changed in Settings.
+Get the keys from your own accounts and check each site's terms. LCSC endpoints are unofficial and can change.
 
-Settings live in a single file that all three interfaces read: `%LOCALAPPDATA%\ki-supply\ayar.json` on Windows and
-`~/.config/ki-supply/ayar.json` on Linux. Run `ki-supply-mcp --config` to see the path, and see [`ayar.example.json`](ayar.example.json) for an example.
-On Windows the API keys and the chosen browser are kept in your user registry (`HKEY_CURRENT_USER\Software\ki-supply`, no admin rights
-needed) instead of that file. If the registry cannot be written, the API keys stay in that file and the browser choice goes to a separate `tarayici.json` next to it. Uninstalling the MSI removes the browser choice (registry value and `tarayici.json`) but leaves your API keys in the registry, so a reinstall
-finds them again (delete `HKEY_CURRENT_USER\Software\ki-supply` in regedit to remove them). A separate settings folder (`--config-dir`) keeps everything in its own file. Keys are **stored as plain text**
-(registry or file) and stay on that computer; they are never passed to MCP tools as parameters.
+## Settings
+
+All interfaces share one file: `%LOCALAPPDATA%\ki-supply\settings.json` (Windows) or `~/.config/ki-supply/settings.json` (Linux). See [`settings.example.json`](settings.example.json). Version 1.3.0 and earlier named it `ayar.json`; newer versions copy it to `settings.json` on first start.
+
+Keys are **stored as plain text** on your computer: on Windows in the registry (`HKEY_CURRENT_USER\Software\ki-supply`), otherwise in the settings file. With `--config-dir` they stay in that folder's file. Uninstalling the MSI keeps your keys; delete the registry key to remove them.
 
 ## Languages
 
-The interface is in English by default. Turkish and German are built in: choose one in **Settings** (Language) or per session with `--lang tr|de`.
+English (default), Turkish and German are built in. To add one:
 
-To add another language, start from the ready-made [`languages/template.json`](languages/template.json): it lists every interface text with an empty translation (the MSI install has it in `_internal\languages` inside the install folder).
-Copy it, name the copy after the language code, and fill in `name` and the translations you want. Put the file in the `languages` folder next to your settings file
-(`%LOCALAPPDATA%\ki-supply\languages\es.json` on Windows, `~/.config/ki-supply/languages/es.json` on Linux):
+1. Copy [`languages/template.json`](languages/template.json) (MSI: `_internal\languages` in the install folder) and name it after the language code, e.g. `es.json`.
+2. Fill in `name` and the translations. Empty entries stay in English.
+3. Put it in the `languages` folder next to your settings file, then pick it in **Settings**.
 
-```json
-{
-  "name": "Español",
-  "texts": {
-    "Library": "Biblioteca",
-    "Dark theme": "Tema oscuro"
-  }
-}
-```
-
-Each key is an English text exactly as the interface shows it, and the value is your translation. Anything you leave empty or out stays in English.
-The language then appears in the Settings menu. Custom languages work in the browser interface; the terminal and the
-MCP server offer the built-in languages. Files with a bad format, or with the code `tr`, `en` or `de`, are ignored.
+Custom languages work in the browser interface only.
 
 ## MCP server
 
 ```bash
-ki-supply-mcp --install     # registers it in LM Studio (makes a backup, leaves other entries alone)
+ki-supply-mcp --install                  # LM Studio
+ki-supply-mcp --install claude-desktop   # Claude Desktop
+ki-supply-mcp --install claude-code      # Claude Code
+ki-supply-mcp --install codex            # OpenAI Codex, also the ChatGPT desktop app
 ```
 
-For other clients the server command is `ki-supply-mcp` (stdio). Every terminal command has an MCP tool that does the same job.
-`--read-only` turns off the tools that write. Tools that write don't ask for confirmation, but they make a `.kicad_sym` backup first; `restore` brings it back.
-If you want a real human confirmation, use your client's tool approval.
+For other clients the server command is `ki-supply-mcp` (stdio). Writing tools don't ask for confirmation but back up the library first (`restore` undoes). Use `--read-only` to disable them.
 
 ## Development
 
@@ -102,10 +100,8 @@ pip install -e ".[test]"
 python -m pytest
 ```
 
-Pushing a `vX.Y.Z` tag runs the tests, the PyPI release and the ready-made files.
-
-KiCad is a trademark of the KiCad project and the Linux Foundation; this project is not affiliated with them.
+Pushing a `vX.Y.Z` tag publishes to PyPI and Releases.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). KiCad is a trademark of the KiCad project and the Linux Foundation; this project is not affiliated with them.

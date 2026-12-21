@@ -147,8 +147,8 @@ def live(cfg, mpn, name=""):
             real = service.read_symbol(cfg, name)["symbol"]
             if real == name:
                 saved = webdata.save_record(cfg.get("model_dir"), name, offers, found, at)
-                if picture is not None and not ops.part_image_path(cfg.get("model_dir"), name):
-                    ops.save_part_image(cfg.get("model_dir"), name, picture)
+                if picture is not None:
+                    service.save_part_photo(cfg, cfg.get("model_dir"), name, res)
         except service.ServiceError:
             pass
     return {"offers": offers, "info": core.info_text(res, currency), "alternatives": found, "note": note, "at": at, "saved": saved, "image": image}
@@ -431,7 +431,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._api(lambda cfg: boms.result(body))
         if self.path in ("/api/update/plan", "/api/update/run", "/api/update/status", "/api/update/stop", "/api/update/next"):
             job, action = self.server.update, self.path.rsplit("/", 1)[1]
-            return self._api(lambda cfg: job.plan(cfg) if action == "plan" else job.run(cfg, body.get("overwrite") is True, body.get("follow") is True)
+            return self._api(lambda cfg: job.plan(_effective()[0]) if action == "plan" else job.run(_effective()[0], body.get("overwrite") is True, body.get("follow") is True)
                              if action == "run" else getattr(job, action)())
         if self.path == "/api/version":
             return self._api(lambda cfg: ops.check_update(cfg))

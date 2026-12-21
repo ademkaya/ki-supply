@@ -30,10 +30,11 @@ from . import pool, winstore
 
 # ---------------------------------------------------------------------------
 # Yollar ve ayar dosyası (Windows: AppData, Linux: ~/.config). Taşınabilir mod:
-# programın yanında ayar.json varsa o kullanılır. KI_SUPPLY_CONFIG_DIR ile değiştirilebilir.
+# programın yanında settings.json (ya da eski ayar.json) varsa o kullanılır. KI_SUPPLY_CONFIG_DIR ile değiştirilebilir.
 # ---------------------------------------------------------------------------
 APP_NAME = "ki-supply"
-CONFIG_NAME = "ayar.json"
+CONFIG_NAME = "settings.json"
+OLD_CONFIG_NAME = "ayar.json"              # 1.3.0 ve öncesi
 LEGACY_CONFIG_NAME = "kicad_parca_ekleyici_ayar.json"
 
 
@@ -51,7 +52,7 @@ def config_dir():
     env = os.environ.get("KI_SUPPLY_CONFIG_DIR")
     if env:
         return Path(env)
-    if (program_dir() / CONFIG_NAME).is_file():
+    if (program_dir() / CONFIG_NAME).is_file() or (program_dir() / OLD_CONFIG_NAME).is_file():
         return program_dir()
     return Path(platformdirs.user_config_dir(APP_NAME, appauthor=False))
 
@@ -6734,8 +6735,9 @@ def migrate_legacy_config():
     """Yeni ayar dosyası yoksa, eski sürümün ayar dosyası bulunursa kopyalanır. Dönüş: taşınan yol ya da ''."""
     if os.path.exists(CONFIG_PATH):
         return ""
-    for d in (program_dir(), Path.cwd(), Path(__file__).resolve().parent.parent):
-        old = d / LEGACY_CONFIG_NAME
+    olds = [Path(CONFIG_PATH).with_name(OLD_CONFIG_NAME)]
+    olds += [d / LEGACY_CONFIG_NAME for d in (program_dir(), Path.cwd(), Path(__file__).resolve().parent.parent)]
+    for old in olds:
         if old.is_file():
             os.makedirs(APP_DIR, exist_ok=True)
             shutil.copy2(old, CONFIG_PATH)

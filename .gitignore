@@ -1,9 +1,10 @@
 # Ayar dosyası ve API anahtarları depoya girmez (anahtarlar JSON dosyalarında durur)
 *.json
-!ayar.example.json
+!settings.example.json
 !.claude/settings.json
 !languages/template.json
 ayar.json
+/settings.json
 kicad_parca_ekleyici_ayar.json
 .env
 hata.log

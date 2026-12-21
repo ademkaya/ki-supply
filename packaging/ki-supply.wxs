@@ -12,11 +12,52 @@
     <!-- A running ki-supply locks its files: close it before files are written (install, repair, upgrade). -->
     <util:CloseApplication Id="CloseKiSupply" Target="ki-supply.exe" CloseMessage="no" TerminateProcess="0" RebootPrompt="no" />
 
+    <!-- Shown with the folder on the last page before installing (see the .wxl file). -->
+    <Property Id="KISUPPLYSIZE" Value="$(InstallSizeMB)" />
+
     <Icon Id="AppIcon.ico" SourceFile="$(IconFile)" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
 
     <WixVariable Id="WixUILicenseRtf" Value="$(LicenseRtf)" />
     <ui:WixUI Id="WixUI_FeatureTree" />
+
+    <!-- Without these Windows shows its own templates unfilled ("File: [1], Directory: [9], Size: [6]"). -->
+    <UI>
+      <ProgressText Action="InstallFiles" Message="Copying new files..." />
+      <ProgressText Action="RemoveFiles" Message="Removing files..." />
+      <ProgressText Action="WriteRegistryValues" Message="Writing registry values..." />
+      <ProgressText Action="RemoveRegistryValues" Message="Removing registry values..." />
+      <ProgressText Action="CreateShortcuts" Message="Creating shortcuts..." />
+      <ProgressText Action="RemoveShortcuts" Message="Removing shortcuts..." />
+      <ProgressText Action="WriteEnvironmentStrings" Message="Updating PATH..." />
+      <ProgressText Action="RemoveEnvironmentStrings" Message="Updating PATH..." />
+      <ProgressText Action="CostInitialize" Message="Preparing..." />
+      <ProgressText Action="FileCost" Message="Calculating disk space..." />
+      <ProgressText Action="CostFinalize" Message="Calculating disk space..." />
+      <ProgressText Action="ExecuteAction" Message="Preparing..." />
+      <ProgressText Action="FindRelatedProducts" Message="Looking for installed versions..." />
+      <ProgressText Action="AppSearch" Message="Preparing..." />
+      <ProgressText Action="LaunchConditions" Message="Checking requirements..." />
+      <ProgressText Action="ValidateProductID" Message="Preparing..." />
+      <ProgressText Action="MigrateFeatureStates" Message="Preparing..." />
+      <ProgressText Action="InstallValidate" Message="Checking the installation..." />
+      <ProgressText Action="InstallInitialize" Message="Preparing..." />
+      <ProgressText Action="InstallExecute" Message="Installing..." />
+      <ProgressText Action="InstallFinalize" Message="Finishing..." />
+      <ProgressText Action="ProcessComponents" Message="Updating component registration..." />
+      <ProgressText Action="UnpublishFeatures" Message="Updating features..." />
+      <ProgressText Action="PublishFeatures" Message="Updating features..." />
+      <ProgressText Action="PublishProduct" Message="Registering the program..." />
+      <ProgressText Action="RegisterProduct" Message="Registering the program..." />
+      <ProgressText Action="RegisterUser" Message="Registering the program..." />
+      <ProgressText Action="RemoveExistingProducts" Message="Removing the previous version..." />
+      <ProgressText Action="CreateFolders" Message="Creating folders..." />
+      <ProgressText Action="RemoveFolders" Message="Removing folders..." />
+      <ProgressText Action="Wix4CloseApplications_X64" Message="Closing ki-supply..." />
+      <ProgressText Action="Wix4CheckRebootRequired_X64" Message="Checking the installation..." />
+      <ProgressText Action="Rollback" Message="Rolling back..." />
+      <ProgressText Action="RollbackCleanup" Message="Cleaning up..." />
+    </UI>
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsDir" Name="Programs">

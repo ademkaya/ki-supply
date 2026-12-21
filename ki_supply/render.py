@@ -3,6 +3,8 @@
 MCP aynı işlevlerin sözlüğünü doğrudan kullanır (ops); burası yalnız ki-supply-cli'nin ekran biçimidir. İşaretler ASCII'dir
 (Windows konsol kod sayfalarında bozulmasın): [+] tamam, [!] uyarı, [x] hata, [?] doğrulanamadı / seçim gerekli, [-] yazılmaz."""
 
+from .translate import tr_to
+
 LANG_IDX = {"tr": 0, "en": 1, "de": 2}
 
 LABELS = {
@@ -66,7 +68,7 @@ def _i(lang):
 
 def label(key, lang="tr"):
     t = LABELS.get(key)
-    return t[_i(lang)] if t else key.replace("_", " ")
+    return t[_i(lang)] if t else tr_to(key.replace("_", " "), lang)
 
 
 def _scalar(v, lang):

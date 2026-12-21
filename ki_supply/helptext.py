@@ -82,8 +82,8 @@ MCP_HELP = {
 Kullanım: ki-supply-mcp [seçenekler]
 
 Seçenekler:
-  --install            LM Studio'nun mcp.json dosyasına kaydı ekler (yedek alır). Aşağıdaki seçeneklerle birlikte
-                       verilirse sunucu komutuna aynen yazılır
+  --install [İSTEMCİ]  Sunucuyu kaydeder: lmstudio (varsayılan), claude-desktop, claude-code, codex (ChatGPT
+                       masaüstü de). Aşağıdaki seçeneklerle birlikte verilirse sunucu komutuna aynen yazılır
   --config             Ayar dosyasının yolunu yazar
   --config-dir KLASÖR  Başka bir ayar klasörü (profil) kullanır
   --read-only          Yazan araçları kapatır (yalnız ara, listele, oku)
@@ -111,8 +111,8 @@ Ayrıntı: 'ki-supply-cli help mcp'
 Usage: ki-supply-mcp [options]
 
 Options:
-  --install            Add the server to LM Studio's mcp.json (makes a backup). Options given together
-                       with it are written into the server command
+  --install [CLIENT]   Register the server: lmstudio (default), claude-desktop, claude-code, codex (also the
+                       ChatGPT desktop app). Options given together are written into the server command
   --config             Print the settings file path
   --config-dir FOLDER  Use another settings folder (profile)
   --read-only          Disable the tools that write (search, list and read only)
@@ -217,8 +217,8 @@ Every command: --json, --lang tr|en|de, --config-dir FOLDER. Exit: 0 ok, 1 error
     "config": {
         "tr": """Ayarlar
 Ayar dosyası tek dosyadır; arayüz, MCP sunucusu ve terminal aynısını okur.
-  Windows : %LOCALAPPDATA%\\ki-supply\\ayar.json     Linux: ~/.config/ki-supply/ayar.json
-  Taşınabilir: programın yanında ayar.json varsa o kullanılır.
+  Windows : %LOCALAPPDATA%\\ki-supply\\settings.json     Linux: ~/.config/ki-supply/settings.json
+  Taşınabilir: programın yanında settings.json varsa o kullanılır.
   Profil: --config-dir KLASÖR (ya da KI_SUPPLY_CONFIG_DIR ortam değişkeni). Her klasör ayrı bir ayar seti olur.
 
 Komutlar
@@ -235,8 +235,8 @@ Anahtarlar düz metin saklanır ve yalnız o bilgisayarda kalır; depoya girmez.
 """,
         "en": """Settings
 There is a single settings file; the desktop app, the MCP server and the terminal read the same one.
-  Windows : %LOCALAPPDATA%\\ki-supply\\ayar.json     Linux: ~/.config/ki-supply/ayar.json
-  Portable: if an ayar.json sits next to the program it is used.
+  Windows : %LOCALAPPDATA%\\ki-supply\\settings.json     Linux: ~/.config/ki-supply/settings.json
+  Portable: if an settings.json sits next to the program it is used.
   Profile : --config-dir FOLDER (or the KI_SUPPLY_CONFIG_DIR environment variable). Each folder is a separate settings set.
 
 Commands

@@ -298,6 +298,7 @@ UI_ROWS = [
     ('Bellekteki parçada seçilen distribütörlerin verisi yok; aynı seçimle yeniden ara.', 'The part in memory has no data from the selected distributors; search again with the same selection.', 'Das gespeicherte Teil hat keine Daten der gewählten Distributoren; mit derselben Auswahl erneut suchen.'),
     ("Model dosyaları (çizim, footprint, 3D) LCSC'den iner; LCSC bu işlemde dışarıda bırakıldı.", 'Model files (drawing, footprint, 3D) come from LCSC; LCSC is excluded in this operation.', 'Modelldateien (Symbol, Footprint, 3D) kommen von LCSC; LCSC ist bei diesem Vorgang ausgeschlossen.'),
     ('Stok ve teknik bilgi kaydedildi.', 'Stock and technical info saved.', 'Bestands- und technische Infos gespeichert.'),
+    ('Kayıtlı parça resmi korundu.', 'The saved part picture was kept.', 'Das gespeicherte Teilebild wurde behalten.'),
     ('Parça resmi kaydedildi.', 'Part picture saved.', 'Teilebild gespeichert.'),
     ('Parça resmi kaydedilemedi.', 'The part picture could not be saved.', 'Das Teilebild konnte nicht gespeichert werden.'),
     ('Parça bilgisi dosyası yazılamadı.', 'The part info file could not be written.', 'Die Infodatei des Teils konnte nicht geschrieben werden.'),
