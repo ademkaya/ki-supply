@@ -8,14 +8,15 @@ HERE = SPECPATH                                  # PyInstaller bu değişkeni ve
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import build                                     # noqa: E402  (geos_files)
-from PyInstaller.utils.hooks import collect_submodules  # noqa: E402
+from PyInstaller.utils.hooks import collect_submodules, copy_metadata  # noqa: E402
 
 libs, lic = build.geos_files()
 common = dict(
     pathex=[HERE, ROOT],                                                       # kurulu eski kopya değil, bu klasördeki kaynak alınır
     binaries=[(f, "shapely.libs") for f in libs],                              # numpy ve shapely yerine geos_shim + GEOS kitaplığı
     datas=[(lic, "geos"), (os.path.join(ROOT, "ki_supply", "web"), "ki_supply/web"),   # tarayıcı arayüzünün sayfası
-           (os.path.join(ROOT, "languages", "template.json"), "languages")],   # dil şablonu: kuruluma da girer
+           (os.path.join(ROOT, "languages", "template.json"), "languages")]    # dil şablonu: kuruluma da girer
+          + copy_metadata("JLC2KiCadLib"),           # içe aktarılırken kendi sürümünü okur; olmazsa EasyEDA indirmesi çalışmaz
     hiddenimports=["geos_shim"] + collect_submodules("JLC2KiCadLib"),
     runtime_hooks=[os.path.join(HERE, "rthook_geos.py")],
     excludes=["numpy", "shapely"],

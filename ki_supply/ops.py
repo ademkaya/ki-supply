@@ -1449,13 +1449,13 @@ def doctor_checks(cfg, online=False):
     add("Digi-Key anahtarı", "ok" if dk else "uyarı", "ayarlı" if dk else "boş (dk_id, dk_secret); bu distribütör atlanır")
     add("LCSC", "ok" if cfg.get("lcsc_enabled", True) else "uyarı", "açık (anahtar gerekmez)" if cfg.get("lcsc_enabled", True) else "kapalı")
     for mod, why in (("tkinter", "arayüz için"), ("openpyxl", "BOM dosyaları için"), ("PIL", "parça resimleri için"),
-                     ("JLC2KiCadLib", "EasyEDA footprint/3D indirme için"), ("shapely", "courtyard önerileri için"),
+                     ("JLC2KiCadLib.JLC2KiCadLib", "EasyEDA footprint/3D indirme için"), ("shapely", "courtyard önerileri için"),
                      ("mcp", "MCP sunucusu için")):
         try:
             __import__(mod)
-            add(f"Paket {mod}", "ok", why)
+            add(f"Paket {mod.split('.')[0]}", "ok", why)
         except ImportError:
-            add(f"Paket {mod}", "uyarı", f"yüklü değil ({why})")
+            add(f"Paket {mod.split('.')[0]}", "uyarı", f"yüklü değil ({why})")
     lm = Path.home() / ".lmstudio" / "mcp.json"
     if lm.exists():
         try:

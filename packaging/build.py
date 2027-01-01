@@ -44,7 +44,7 @@ def arguments(target):
     if windowed:
         args.append("--windowed")
     if jlc:
-        args += ["--collect-submodules", "JLC2KiCadLib"]
+        args += ["--collect-submodules", "JLC2KiCadLib", "--copy-metadata", "JLC2KiCadLib"]   # sürümünü paket bilgisinden okur
     return args + [os.path.join(HERE, target + "_entry.py")]
 
 
