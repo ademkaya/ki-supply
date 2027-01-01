@@ -63,6 +63,12 @@ uv tool update-shell
 
 Open a new terminal again and run `ki-supply`.
 
+To have the shortcut as soon as the installation ends (without starting ki-supply first), run this one line instead:
+
+```powershell
+$env:Path = "$HOME\.local\bin;$env:Path"; uv tool install ki-supply; if ($?) { ki-supply-cli shortcut }
+```
+
 - **Update:** `uv tool upgrade ki-supply`
 - **Uninstall:** close ki-supply, then `uv tool uninstall ki-supply`, then [remove the shortcut](#windows-remove-shortcut-and-settings).
 
@@ -70,7 +76,7 @@ Open a new terminal again and run `ki-supply`.
 
 Only if you already have Python 3.10 or newer, preferably in a virtual environment.
 
-- **Install:** `pip install ki-supply`
+- **Install:** `pip install ki-supply`, or with the shortcut right away: `pip install ki-supply; if ($?) { ki-supply-cli shortcut }`
 - **Update:** `pip install --upgrade ki-supply`
 - **Uninstall:** `pip uninstall ki-supply`, then [remove the shortcut](#windows-remove-shortcut-and-settings).
 
@@ -105,6 +111,12 @@ For Ubuntu 23.04 or newer and other Debian-based systems with Python 3.10 or new
   ```
 
   Open a new terminal, then `pipx install ki-supply` and run `ki-supply`. If the terminal says `ki-supply: command not found`, run `export PATH="$HOME/.local/bin:$PATH"` and check `pipx list`.
+
+  To have the menu entry as soon as the installation ends, run this one line instead of `pipx install ki-supply`:
+
+  ```bash
+  pipx install ki-supply && export PATH="$HOME/.local/bin:$PATH" && ki-supply-cli shortcut
+  ```
 - **Update:** `pipx upgrade ki-supply`
 - **Uninstall:** close ki-supply, then `pipx uninstall ki-supply`, then [remove the shortcut](#linux-remove-shortcut-and-settings).
 
@@ -125,6 +137,12 @@ uv tool update-shell
 
 Open a new terminal again and run `ki-supply`.
 
+To have the menu entry as soon as the installation ends, run this one line instead:
+
+```bash
+uv tool install ki-supply && export PATH="$HOME/.local/bin:$PATH" && ki-supply-cli shortcut
+```
+
 - **Update:** `uv tool upgrade ki-supply`
 - **Uninstall:** close ki-supply, then `uv tool uninstall ki-supply`, then [remove the shortcut](#linux-remove-shortcut-and-settings).
 
@@ -138,7 +156,7 @@ Open a new terminal again and run `ki-supply`.
 
 Only inside a virtual environment. If pip fails with `externally-managed-environment`, use pipx or uv.
 
-- **Install:** `pip install ki-supply`
+- **Install:** `pip install ki-supply`, or with the menu entry right away: `pip install ki-supply && ki-supply-cli shortcut`
 - **Update:** `pip install --upgrade ki-supply`
 - **Uninstall:** `pip uninstall ki-supply`, then [remove the shortcut](#linux-remove-shortcut-and-settings).
 
