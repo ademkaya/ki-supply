@@ -137,6 +137,8 @@ dialog pre{height:auto;max-height:50vh}dialog .row{display:flex;gap:8px;justify-
   </section>
 </main>
 <div id="bar"><div id="status">Hazır.</div></div>
+<dialog id="setup"><h3>Kütüphane klasörünü seç</h3><p>Sembol kütüphanesi henüz ayarlanmadı; ayarlanmadan parça kaydedilemez.</p><p class="hint">Sembol dosyası, footprint ve 3D modeller seçtiğin klasörde tutulur.</p><p id="setupmsg"></p>
+<div class="row"><button type="button" id="setuplater">Daha sonra</button><button type="button" id="setuppick" class="primary">Klasör seç</button></div></dialog>
 <dialog id="bom">
 <h3>BOM stok taraması</h3>
 <div id="drop" tabindex="0">BOM dosyasını buraya sürükleyip bırak<small>ya da tıklayıp seç · .xlsx, .xlsm, .csv, .txt</small></div>
@@ -167,7 +169,6 @@ dialog pre{height:auto;max-height:50vh}dialog .row{display:flex;gap:8px;justify-
 <figure><figcaption><span>Öneri</span><span id="fpafterissues"></span><small>Tekerlek: yakınlaştır, sağ tuşla sürükle: kaydır</small></figcaption><svg id="fpafter" tabindex="-1"></svg></figure>
 <div class="fplegend"><b>Katmanlar</b><div id="fplayers"></div><button type="button" id="fpall">Hepsi</button><button type="button" id="fpnone">Hiçbiri</button><button type="button" id="fpfit">Sığdır</button></div></div>
 <div class="fprow" id="fpdensity"></div>
-<fieldset class="fprow"><legend>Kopyala / yapıştır: soldan seç (tık, Shift+tık, kutu); Ctrl+C, Ctrl+V</legend><button type="button" id="fpcopy">Seçileni öneriye kopyala</button><select id="fplayer"></select></fieldset>
 <fieldset><legend>Öznitelikler</legend><div class="fprow"><label>Bileşen türü: <select id="fpkind"><option value="smd">SMD</option><option value="through_hole">Through hole</option><option value="">Belirtilmemiş</option></select></label><span id="fpfileattr" class="hint"></span></div><div id="fpflags"></div></fieldset>
 <label><input type="checkbox" id="fpdrawings"> Silkscreen ve yorum katmanını 3D modelden yenile (mevcut çizgiler silinir)</label>
 <fieldset class="fprow"><legend>Ek işaretler (birini seç, sağdaki çizime tıkla; sürükleyip taşı, çift tıkla katmanını değiştir)</legend><span>Ekle:</span><button type="button" data-mark="dot">●</button><button type="button" data-mark="plus">+</button><button type="button" data-mark="minus">−</button><button type="button" data-mark="triangle">▶</button><button type="button" data-mark="arrow">➜</button>
@@ -377,7 +378,16 @@ async function load() {
   $("#target").replaceChildren(...lib.targets.map(t => el("option", t.label, {value: t.kind})));
   $("#target").value = lib.target; document.body.dataset.local = lib.target === "local" ? "1" : "";
   list(); if (lib.error) say(lib.error);
+  homeFolder = lib.home;
+  if (lib.unset && !setupShown) { setupShown = true; $("#setup").showModal(); }   // açılışta bir kez
 }
+let setupShown = false, homeFolder = "";
+$("#setuplater").onclick = () => $("#setup").close();
+$("#setuppick").onclick = () => folders({path: homeFolder}, async folder => {
+  try { await api("/api/folder", {kind: "default", folder, name: ""}); }
+  catch (e) { $("#setupmsg").textContent = e.message; return; }
+  $("#setup").close(); await load(); say("Klasör ayarlandı: " + $("#path").textContent);
+});
 let wanted = 0;                                          // geç gelen eski yanıt yeni seçimin üstüne yazmasın
 // Kütüphanedeki parçanın alanları panelde düzenlenir; değişiklik varken başka parçaya geçmeden sorulur
 let editName = "";
@@ -563,6 +573,7 @@ function orderList(names) {                        // ▲▼ ile dağıtıcı ö
     li.append(el("span", n), up, down); return li; }));
   return list;
 }
+let localChange = null;                          // yazılan ama "Bu projede kullan" ile uygulanmamış proje klasörü
 function libraryRows(rows, paths) {               // "Kütüphane" sekmesi: dosya + iki klasör; varsayılan ve yerel ayrı gruplarda
   const field = (name, value, placeholder) => el("input", undefined, {name, value, placeholder});
   const file = field("library", paths.library, "…\\kutuphane.kicad_sym"), pretty = field("pretty_dir", paths.pretty_dir, "…\\kutuphane.pretty"),
@@ -582,6 +593,10 @@ function libraryRows(rows, paths) {               // "Kütüphane" sekmesi: dosy
     el("label", "3D model klasörü"), withBrowse(model), note("Değişiklikler \"Kaydet\" ile uygulanır."));
   const where = el("input", undefined, {placeholder: "klasör yolu"}), name = el("input", undefined, {placeholder: "kütüphane adı (boşsa klasör adı)"});
   const apply = el("button", "Bu projede kullan", {type: "button"}), drop = el("button", "Yerel klasörü bırak", {type: "button"});
+  localChange = null;
+  const pending = () => { localChange = where.value.trim() ? {kind: "local", folder: where.value, name: name.value} : null; };
+  where.oninput = pending;
+  name.oninput = () => { typed = !!name.value.trim(); pending(); };   // yazılırken gelen algılama yanıtı adı ezmesin
   apply.onclick = () => run("Klasör ayarlanıyor…", async () => {
     await api("/api/folder", {kind: "local", folder: where.value, name: name.value}); $("#prefs").close(); await load(); say("Klasör ayarlandı: " + $("#path").textContent); });
   drop.onclick = () => run("Yerel klasör bırakılıyor…", async () => { await api("/api/folder", {kind: "drop_local"}); $("#prefs").close(); await load(); say("Varsayılan kütüphane kullanılıyor."); });
@@ -603,7 +618,7 @@ function libraryRows(rows, paths) {               // "Kütüphane" sekmesi: dosy
       line("Sembol dosyası", r.library), line("Footprint klasörü", r.pretty), line("3D model klasörü", r.models));
   };
   const [local, localGrid] = group("Yerel proje kütüphanesi (isteğe bağlı)");
-  where.onchange = () => { typed = false; detect(); }; name.onchange = () => { typed = !!name.value.trim(); detect(); };
+  where.onchange = () => { typed = false; pending(); detect(); }; name.onchange = () => { typed = !!name.value.trim(); pending(); detect(); };
   local.insertBefore(note("Yalnız tek bir projeye özel ayrı bir kütüphane istiyorsan kullan."), localGrid);
   found.className = "hint wide"; buttons.classList.add("wide"); known.hidden = true;
   localGrid.append(el("label", "Proje klasörü"), withBrowse(where), el("label", "Kütüphane adı"), name, known, found, buttons);
@@ -646,7 +661,9 @@ $("#prefclose").onclick = () => $("#prefs").close();
 $("#prefform").onsubmit = e => { e.preventDefault(); run("Ayarlar kaydediliyor…", async () => {
   const values = {}; for (const i of $("#prefform").querySelectorAll("input[name], select[name]")) values[i.name] = i.type === "checkbox" ? i.checked : i.value;
   values.dist_order = [...$("#prefbody").querySelectorAll(".order li")].map(li => li.dataset.name);
-  await api("/api/settings", {values}); $("#prefs").close(); if (values.lang !== language) return location.reload();   // yeni dil baştan çizilir
+  await api("/api/settings", {values});
+  if (localChange) await api("/api/folder", localChange);       // Kaydet, yazılan proje klasörünü de uygular
+  $("#prefs").close(); if (values.lang !== language) return location.reload();   // yeni dil baştan çizilir
   $("#prefform").reset(); await load(); say("Ayarlar kaydedildi."); }); };
 let bom = null;
 const bomSay = t => $("#bommsg").textContent = t;
@@ -1016,7 +1033,6 @@ async function fpShow(name, fresh) {
     for (const box of $("#fpflags").querySelectorAll("input")) box.checked = r.file_attr.includes(box.value);
   }
   $("#fpfileattr").textContent = "Dosyada: " + (r.file_attr.join(" ") || "yok");
-  if (!$("#fplayer").options.length) $("#fplayer").replaceChildren(...r.copy_layers.map(l => el("option", l, {value: l})));
   $("#fpshiftrow").hidden = !r.shift; $("#fpshifttext").textContent = r.shift ? ` (${r.shift})` : "";
   $("#fpsave").disabled = !r.changed; $("#fpundo").disabled = !r.can_undo;
   const at = fpList.names.indexOf(name); $("#fpprev").disabled = at <= 0; $("#fpskip").disabled = at < 0 || at >= fpList.names.length - 1;
@@ -1114,7 +1130,7 @@ function fpDelete() {
 function fpCopy() {
   const from = [...fpSel.before]; if (!from.length) return $("#fpmsg").textContent = "Önce soldaki çizimden şekil seç.";
   const edit = fpEdit(), group = Math.max(0, ...edit.copies.map(c => c.group)) + 1;
-  edit.copies = [...edit.copies, ...from.map(src => ({src, layer: $("#fplayer").value, group, dx: 0, dy: 0, scale: 1, angle: 0}))];
+  edit.copies = [...edit.copies, ...from.map(src => ({src, layer: "F.SilkS", group, dx: 0, dy: 0, scale: 1, angle: 0}))];
   fpNoSel(); fpSel.group = group; $("#fpsize").value = 1; $("#fpangle").value = 0; fpRedo();
 }
 function fpChangeSize() {                          // seçili işaretin boyu/açısı ya da seçili kopyanın ölçeği/açısı
@@ -1150,7 +1166,7 @@ $("#fpdlg").addEventListener("keydown", e => {
 $("#fpfit").onclick = () => { fpZoom = null; fpPaint(); };
 $("#fpafter").ondblclick = e => { if (!fpData) return; const i = fpMarkAt(fpPoint(e)); if (i >= 0) { fpNoSel(); fpSel.mark = i; fpPaint(); fpChangeLayers(); } };
 $("#fplayerbtn").onclick = fpChangeLayers;
-$("#fpdel").onclick = fpDelete; $("#fpcopy").onclick = fpCopy;
+$("#fpdel").onclick = fpDelete;
 $("#fpreset").onclick = () => { delete fpEdits[fpName]; fpNoSel(); fpRedo(); };
 $("#fpsize").onchange = $("#fpangle").onchange = fpChangeSize;
 $("#fpwrl").onclick = () => fpRun(async () => {

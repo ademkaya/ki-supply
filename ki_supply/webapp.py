@@ -58,7 +58,9 @@ def library(cfg):
                         if props.get(f) is not None and str(props[f][2]).strip()), "")
             parts.append({"name": str(sym[1]), "mpn": mpn})
     return {"library": path, "parts": sorted(parts, key=lambda p: p["name"].lower()), "targets": targets,
-            "target": "local" if info["kind"] == "yerel" else "default", "error": info["error"]}
+            "target": "local" if info["kind"] == "yerel" else "default", "error": info["error"],
+            "home": os.path.expanduser("~"),                 # ilk kurulum penceresi klasör seçmeye buradan başlar
+            "unset": info["kind"] != "yerel" and not (base.get("library") or "").strip()}
 
 
 def set_target(cfg, kind):
