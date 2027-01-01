@@ -3,7 +3,7 @@ import time
 
 from ki_supply import server
 
-from test_server import _call, _fake_search, _json, env  # noqa: F401
+from test_server import _call, _fake_search, _json
 
 
 def test_two_lists_made_at_the_same_clock_tick_get_different_ids(env, monkeypatch):
