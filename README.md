@@ -23,20 +23,58 @@ Every field of a part is editable in one place:
 
 ## Install
 
-```bash
-pip install ki-supply        # or: uv tool install ki-supply
-```
+You don't need to install Python yourself: choose one of the first two ways.
 
-**Linux, from a clone:** `sh install.sh` installs for your user without `sudo`. If there is no usable Python, it asks before downloading one. Use it also when `pip` fails with `externally-managed-environment`.
+### Ready-made files (no Python, no terminal)
 
-For `pip`, Python 3.10 or newer is required. Without Python, you can also download from [Releases](https://github.com/ademkaya/ki-supply/releases):
+Download from [Releases](https://github.com/ademkaya/ki-supply/releases):
 
 - **Windows:** `ki-supply-<version>-x64.msi` (no admin rights). It is unsigned: if SmartScreen warns, choose **More info**, then **Run anyway**.
-- **Linux:** ready-made files `ki-supply-linux-x64`, `ki-supply-cli-linux-x64` and `ki-supply-mcp-linux-x64`.
+- **Linux:** `ki-supply-linux-x64`, `ki-supply-cli-linux-x64` and `ki-supply-mcp-linux-x64`. Make a file executable first: `chmod +x ki-supply-linux-x64`.
+
+### uv (downloads Python if needed)
+
+Install [uv](https://docs.astral.sh/uv/) once. Windows PowerShell:
+
+```bash
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Linux (if `curl` is missing: `sudo apt install curl`):
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Open a new terminal, then on both systems:
+
+```bash
+uv tool install ki-supply
+uv tool update-shell
+```
+
+Open a new terminal again and run `ki-supply`. Update with `uv tool upgrade ki-supply`.
+
+### pipx (Linux, uses the system Python)
+
+For Ubuntu 23.04 or newer and other Debian-based systems with Python 3.10 or newer:
+
+```bash
+sudo apt install pipx
+pipx ensurepath
+```
+
+Open a new terminal, then `pipx install ki-supply`. Update with `pipx upgrade ki-supply`.
+
+### pip
+
+If you already have Python 3.10 or newer: `pip install ki-supply`, preferably in a virtual environment. If it fails with `externally-managed-environment`, use uv or pipx.
+
+**From a clone (Linux):** `sh install.sh` installs for your user without `sudo` and asks before downloading anything.
 
 ## Start
 
-1. Run `ki-supply`. It opens in your browser (`--window` for its own window: `pip install "ki-supply[window]"`).
+1. Run `ki-supply`. It opens in your browser (`--window` for its own window: install `"ki-supply[window]"` instead of `ki-supply`; Linux may need [extra system packages](https://pywebview.pages.dev/guide/installation)).
 2. In **Settings**, enter the keys of the sources you want.
 3. Choose your library folder, type a part number, press **Search**, then **Save**.
 
