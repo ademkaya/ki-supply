@@ -34,7 +34,7 @@ You don't need to install Python yourself: choose one of the first two ways.
 | pipx | — | Ubuntu 23.04 or Debian 12 |
 | pip | Windows 10 | Any distribution with Python 3.10 |
 
-Windows 7 and 8 are not supported. macOS is not tested.
+Windows 7 and 8 are not supported. The browser interface starts on macOS 15 and 26 (checked automatically), but no ready-made macOS file is provided, and the test suite does not fully pass there (single-file packaging and the old desktop window).
 
 ### Ready-made files (no Python, no terminal)
 
