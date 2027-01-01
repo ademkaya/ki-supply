@@ -1467,7 +1467,6 @@
     "on (no key needed)": "",
     "off": "",
     "not installed ({})": "",
-    "for the desktop app": "",
     "for BOM files": "",
     "for part images": "",
     "for EasyEDA footprint/3D download": "",
@@ -1848,6 +1847,7 @@
     "The symbol file, footprints and 3D models are kept in the folder you choose.": "",
     "Later": "",
     "Choose folder": "",
-    "Original (downloaded)": ""
+    "Original (downloaded)": "",
+    "for the chooser windows": ""
   }
 }
