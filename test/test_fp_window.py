@@ -4,6 +4,31 @@ import time
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def no_timers_left_behind(monkeypatch):
+    """Her test kendi Tk örneğini açar; bekleyen `after` zamanlayıcıları test bitince iptal edilir. Yoksa sonraki testin
+    update() çağrısı onlarla uğraşır ve macOS'ta dönmez."""
+    try:
+        import tkinter as tk
+    except ImportError:
+        yield
+        return
+    made, real = [], tk.Tk.__init__
+
+    def init(self, *a, **k):
+        real(self, *a, **k)
+        made.append(self)
+    monkeypatch.setattr(tk.Tk, "__init__", init)
+    yield
+    for root in made:
+        try:
+            for timer in root.tk.splitlist(root.tk.call("after", "info")):
+                root.tk.call("after", "cancel", timer)
+            root.destroy()
+        except tk.TclError:                              # test zaten kapatmış
+            pass
+
+
 def pump_events(root, limit=0.5):
     """root.update() gibi bekleyen olayları işler, ama en çok `limit` saniye: macOS'ta kuyruk boşalmadığında update() dönmüyor."""
     end = time.monotonic() + limit
