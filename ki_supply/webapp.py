@@ -263,13 +263,15 @@ class Server(ThreadingHTTPServer):
             if not files:
                 raise service.ServiceError(ee.get("reason") or f"EasyEDA'da {lcsc} için çizim yok.")
             drawing = ee.get("fp") and _footprint(dict(cfg, pretty_dir=os.path.dirname(ee["fp"])), ee["fp_name"])
+            gfx = ee.get("gfx")                             # indirilen sembol çizimi kaydetmeden de gösterilir
+            shapes = symbol_preview.shapes(gfx["subs"]) if gfx else []
             _drop_files(entry)                              # önceki indirme
             res["_easyeda"], held = {"lcsc": lcsc, "dir": tmp, "ee": ee}, True     # kayıt aynı dosyaları kullanır
         finally:
             if tmp and not held:
                 shutil.rmtree(tmp, ignore_errors=True)
         entry.update(res=res, model=True)
-        return {"lcsc": lcsc, "files": files, "footprint": drawing or None}
+        return {"lcsc": lcsc, "files": files, "symbol": shapes, "footprint": drawing or None}
 
     def save(self, cfg, key, duplicate="skip", name=""):
         if duplicate not in ("skip", "new_name", "overwrite"):

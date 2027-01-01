@@ -779,6 +779,7 @@ function showModel() {                             // kaydederken indirme kapal�
 $("#model").onclick = () => run("İndirilecek dosyalar kontrol ediliyor…", async () => {
   if (!saved && found) {                            // kaydetmeden: indirilir, gösterilir; yazma 'Kaydet' ile
     say("İndiriliyor…"); const me = wanted, r = await api("/api/model_preview", {id: found.id}); if (me !== wanted) return;
+    symbol(r.symbol);
     if (r.footprint) footprint(r.footprint);
     return say(`İndirildi (LCSC ${r.lcsc}): ${r.files.join(", ")}. Kaydedince kütüphaneye yazılır.`);
   }
