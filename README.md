@@ -77,9 +77,15 @@ pipx ensurepath
 
 Open a new terminal, then `pipx install ki-supply`. Update with `pipx upgrade ki-supply`.
 
+If the terminal says `ki-supply: command not found`, run `export PATH="$HOME/.local/bin:$PATH"` and check `pipx list`.
+
 ### pip
 
 If you already have Python 3.10 or newer: `pip install ki-supply`, preferably in a virtual environment. If it fails with `externally-managed-environment`, use uv or pipx.
+
+### Menu or desktop shortcut
+
+`uv`, `pipx` and `pip` don't add a shortcut. To add one (Linux: application menu, Windows: desktop), run `ki-supply-cli shortcut` in a terminal where `ki-supply` is found.
 
 ## Start
 
