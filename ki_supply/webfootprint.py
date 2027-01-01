@@ -226,6 +226,37 @@ def wrl(cfg, body):
     return {"written": target}
 
 
+def delete(cfg, body, originals):
+    """Listedeki ✕: onaysız çağrı yalnız planı döndürür. Silmeden önce dosya klasörün yedek dosyasına alınır."""
+    folder, name = _folder(cfg), str(body.get("name") or "")
+    if name not in core.list_footprints(folder):
+        raise service.ServiceError("Footprint bulunamadı: " + name)
+    path = os.path.join(folder, name + ".kicad_mod")
+    if core.is_kicad_file(path):
+        raise service.ServiceError(core.KICAD_LOCKED)
+    if body.get("confirm") is not True:
+        return {"deleted": False, "used_by": _users(cfg, name), "backup": core._fp_backups(path)[0]}
+    backup = core.backup_footprint(path)
+    os.remove(path)
+    try:
+        os.remove(core._original_path(path))                   # saklanan asıl çizim yeni bir aynı adlı parçaya kalmasın
+    except OSError:
+        pass
+    originals.pop(path, None)
+    SPENT.discard(path)
+    return {"deleted": True, "backup": backup}
+
+
+def _users(cfg, name):
+    """Sembol kütüphanesinde bu footprint'i kullanan semboller (onay sorusunda gösterilir)."""
+    try:
+        with open((cfg.get("library") or "").strip(), encoding="utf-8") as f:
+            symbols = core.top_symbols(core.parse_sexpr(f.read()))
+        return [str(s[1]) for s in symbols if service._prop_text(core._prop_nodes(s), "Footprint").split(":")[-1] == name]
+    except Exception:  # noqa  (kütüphane yok ya da okunamıyor: silme yine sorulur)
+        return []
+
+
 def _view(text, new=False):
     view = core.footprint_view(text, new)
     points = [p for poly in view["polys"] for p in poly[0]] + [p for line in view["lines"] for p in line[:2]]

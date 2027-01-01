@@ -457,9 +457,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._api(lambda cfg: webfootprint.check(_effective()[0], body))
         if self.path == "/api/fp/show":
             return self._api(lambda cfg: webfootprint.show(_effective()[0], body, COLORS, self.server.originals))
-        if self.path in ("/api/fp/save", "/api/fp/undo"):
+        if self.path in ("/api/fp/save", "/api/fp/undo", "/api/fp/delete"):
             def change(cfg):
-                fn = webfootprint.save if self.path.endswith("save") else webfootprint.undo
+                fn = getattr(webfootprint, self.path.rsplit("/", 1)[1])
                 with self.server.write_lock:
                     return fn(_effective()[0], body, self.server.originals)
             return self._api(change)

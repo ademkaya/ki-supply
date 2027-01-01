@@ -1848,6 +1848,9 @@
     "Later": "",
     "Choose folder": "",
     "Original (downloaded)": "",
-    "for the chooser windows": ""
+    "for the chooser windows": "",
+    "Delete footprint": "",
+    "Footprint \"{}\" will be deleted (backup: {}).": "",
+    "Symbols using this footprint: {}": ""
   }
 }

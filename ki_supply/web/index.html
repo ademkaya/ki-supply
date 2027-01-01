@@ -92,7 +92,7 @@ tr.flash td{animation:flash 1.2s ease-out}@keyframes flash{from{background:rgba(
 #dirs{width:min(640px,92vw)}#dirlist{display:flex;flex-direction:column;gap:2px;max-height:55vh;overflow:auto}#dirlist button{text-align:left}#dirlist span{padding:2px 10px;color:var(--mute)}
 #fpdlg{width:98vw;max-width:1600px;height:95vh;max-height:95vh;padding:10px 12px}.fpwin{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;height:100%}
 .fpwin aside{display:flex;flex-direction:column;gap:6px;min-height:0}.fpfind{display:flex;gap:6px;align-items:center}.fpfind input{flex:1;min-width:0}
-#fpnames{flex:1;margin:0;padding:0;list-style:none;overflow:auto;border:1px solid var(--line);border-radius:4px}#fpnames li{padding:2px 8px;cursor:pointer}#fpnames li.bad{font-weight:700}#fpnames li.sel{background:var(--accent);color:#fff}
+#fpnames{flex:1;margin:0;padding:0;list-style:none;overflow:auto;border:1px solid var(--line);border-radius:4px}#fpnames li{padding:2px 8px;cursor:pointer}#fpnames li.bad{font-weight:700}#fpnames li.sel{background:var(--accent);color:#fff}#fpnames li{display:flex;align-items:center;gap:4px}#fpnames li[hidden]{display:none}#fpnames .name{flex:1;min-width:0;overflow-wrap:anywhere}#fpnames .del{visibility:hidden;flex:none;border:0;background:none;padding:0 4px;color:inherit;cursor:pointer}#fpnames li:hover .del,#fpnames li:focus-within .del{visibility:visible}
 .fpmain{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}.fphead,.fphead span{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.fphead b{margin-right:8px}
 .badge{color:#fff;font-size:11px;padding:1px 6px;border-radius:2px;background:#2e7d32}.badge.agir{background:#c62828}.badge.uyari{background:#e07b00}.badge.bilgi{background:#2f6db5}
 .fpviews{flex:1 0 340px;height:340px;display:grid;grid-template-columns:1fr 1fr 150px;grid-template-rows:minmax(0,1fr);gap:8px}.fpviews figure{margin:0;display:flex;flex-direction:column;min-height:0}.fpviews figcaption{display:flex;gap:6px;align-items:center;min-height:20px}.fpviews figcaption small{margin-left:auto;color:var(--mute);font-size:11px}
@@ -1196,7 +1196,7 @@ $("#review").onclick = () => run("Footprint listesi okunuyor…", async () => {
   const FLAGS = ["Yalnız kartta (şemada yok)", "Konum dosyasına alma", "BOM'a alma", "Courtyard zorunluluğu yok", "Dizilmeyecek (DNP)"];
   $("#fpflags").replaceChildren(...fpList.flags.map((f, i) => { const l = el("label"), box = el("input", undefined, {type: "checkbox", value: f}); box.onchange = fpAttr; l.append(box, el("span", " " + (FLAGS[i] || f))); return l; }));
   fpIssues = {}; $("#fpq").value = ""; $("#fponly").checked = false;
-  $("#fpnames").replaceChildren(...fpList.names.map(n => el("li", n, {title: n, tabIndex: 0})));
+  $("#fpnames").replaceChildren(...fpList.names.map(fpItem));
   $("#fpdlg").showModal();
   fpFilter(); if (!fpList.names.length) return $("#fpmsg").textContent = "Footprint bulunamadı.";
   const want = saved ? String((partFields || {}).Footprint || "").split(":").pop().trim().toLocaleLowerCase("tr") : "";   // açık parçanın footprint'i ile açılır
@@ -1205,6 +1205,26 @@ $("#review").onclick = () => run("Footprint listesi okunuyor…", async () => {
   [...$("#fpnames").children].find(li => li.title === first)?.scrollIntoView({block: "nearest"});
   await fpCheckAll();
 });
+function fpItem(name) {                           // listede ad ve üzerine gelince ✕
+  const li = el("li", undefined, {title: name, tabIndex: 0});
+  li.append(el("span", name, {class: "name"}), el("button", "✕", {type: "button", class: "del", title: "Footprint'i sil", "aria-label": "Footprint'i sil"}));
+  return li;
+}
+async function fpDelete(name) {                   // önce plan ve onay; silinen dosya yedek dosyasında kalır
+  const plan = await api("/api/fp/delete", {name});
+  const used = plan.used_by.length ? "\nBu footprint'i kullanan semboller: " + plan.used_by.join(", ") : "";
+  if (!await askUser(`"${name}" footprint'i silinecek (yedeği: ${plan.backup}).${used}\nSilinsin mi?`)) return;
+  await api("/api/fp/delete", {name, confirm: true});
+  const at = fpList.names.indexOf(name);
+  fpList.names.splice(at, 1); delete fpEdits[name]; delete fpIssues[name];
+  [...$("#fpnames").children].find(li => li.title === name)?.remove();
+  fpFilter();
+  if (name === fpName) {
+    fpName = ""; fpData = null; fpNoSel(); $("#fpbefore").replaceChildren(); $("#fpafter").replaceChildren();
+    if (fpList.names.length) await fpShow(fpList.names[Math.min(at, fpList.names.length - 1)], true);
+  }
+  $("#fpmsg").textContent = "Silindi: " + name;
+}
 const fpWrlButton = async () => $("#fpwrl").hidden = !(await api("/api/fp/wrl", {})).todo.length;   // yalnız eksik WRL varsa
 async function fpCheckAll(force) {
   const list = fpList;                            // diğerlerinin durum rengi arkada dolar
@@ -1219,12 +1239,12 @@ $("#fpagain").onclick = () => fpRun(async () => {                // dosyalar dı
   if (Object.values(fpEdits).some(e => e.marks || e.attr || e.deleted.length || e.copies.length) && !await askUser("Kaydedilmemiş elle düzenlemeler atılacak. Devam edilsin mi?")) return;
   fpEdits = {}; fpNoSel();
   const keep = fpName; fpList = await api("/api/fp/list", {}); fpIssues = {};
-  $("#fpnames").replaceChildren(...fpList.names.map(n => el("li", n, {title: n, tabIndex: 0})));
+  $("#fpnames").replaceChildren(...fpList.names.map(fpItem));
   fpFilter(); if (!fpList.names.length) return $("#fpmsg").textContent = "Footprint bulunamadı.";
   await fpCheckAll(true);
   await fpShow(fpList.names.includes(keep) ? keep : fpList.names[0], true);
 });
-$("#fpnames").onclick = e => { const li = e.target.closest("li"); if (li) fpRun(() => fpShow(li.title, true)); };
+$("#fpnames").onclick = e => { const li = e.target.closest("li"); if (li) fpRun(() => e.target.closest(".del") ? fpDelete(li.title) : fpShow(li.title, true)); };
 $("#fpnames").onkeydown = e => {
   const li = e.target.closest("li"), to = li && ({ArrowDown: li.nextElementSibling, ArrowUp: li.previousElementSibling}[e.key]);
   if (to) { e.preventDefault(); to.focus(); fpRun(() => fpShow(to.title, true)); }
