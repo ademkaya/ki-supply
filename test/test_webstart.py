@@ -1,18 +1,16 @@
-"""`ki-supply` komutu artık tarayıcı arayüzünü açar; `--window` onu kendi penceresinde açar. Masaüstü (tkinter) arayüzü açılmaz."""
+"""`ki-supply` komutu artık tarayıcı arayüzünü açar; `--window` onu kendi penceresinde açar."""
 import sys
 
 from ki_supply import core, gui_args, launch, webapp, webbrowsers
 
 
-def test_ki_supply_command_opens_the_browser_ui_and_never_imports_tk(env, monkeypatch):
+def test_ki_supply_command_opens_the_browser_ui(env, monkeypatch):
     got = {}
     monkeypatch.setattr(webapp, "main", lambda argv=None: got.update(argv=argv))
     monkeypatch.setattr(sys, "argv", ["ki-supply", "--window", "--lang", "en"])
     monkeypatch.setattr(core, "OVERRIDES", {})
-    sys.modules.pop("ki_supply.gui", None)
     launch.gui_main()
     assert got["argv"] == ["--window", "--lang", "en"] and core.OVERRIDES.get("lang") == "en"
-    assert "ki_supply.gui" not in sys.modules
 
 
 def test_window_flag_is_accepted_and_help_mentions_browser_and_window():

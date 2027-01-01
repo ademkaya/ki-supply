@@ -417,9 +417,12 @@ def test_resolve_project_dir_rules(home, tmp_path):
         with pytest.raises(service.ServiceError):
             service.resolve_project_dir(bad)
     outside = tmp_path / "baska" / "x"                # kullanıcı klasörü dışı: sistem sürücüsü olmayan her yer serbest
-    if os.name == "nt":
-        with pytest.raises(service.ServiceError):     # Windows: sistem sürücüsünde kullanıcı klasörü dışı reddedilir
+    import sys
+    if os.name == "nt" or sys.platform == "darwin":   # Windows: sistem sürücüsü; macOS: geçici klasör /private altında (sistem)
+        with pytest.raises(service.ServiceError):
             service.resolve_project_dir(str(outside))
+        if sys.platform == "darwin":                  # harici disk serbest (yalnız yol denetlenir, bir şey yazılmaz)
+            assert str(service.resolve_project_dir("/Volumes/disk/x")) == "/Volumes/disk/x"
     else:
         assert service.resolve_project_dir(str(outside)) == outside.resolve()
         assert service.resolve_project_dir("Desktop/../../baska/x") == (home.parent / "baska" / "x").resolve()
@@ -813,16 +816,6 @@ def test_config_name_source_is_validated(env):
         ops.config({}, "set", "name_source", "yok")
 
 
-def test_gui_clear_does_not_wipe_the_accumulated_result():
-    """Gerileme: clear() '_last_res'i sıfırlayınca her arama kendi birikimini siliyordu (_show_result sonucu kaydedip clear() çağırır)."""
-    import ast
-    from pathlib import Path
-    src = (Path(__file__).resolve().parent.parent / "ki_supply" / "gui.py").read_text(encoding="utf-8")
-    funcs = {n.name: ast.get_source_segment(src, n) for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef)}
-    assert "_last_res" not in funcs["clear"] and "_last_res" in funcs["clear_all"]
-    assert "command=self.clear_all" in src and "name_source(self.cfg)" in funcs["_show_result"]
-
-
 def _lcsc_items(start, n):
     return [{"productCode": f"C{start + i}", "productModel": f"NE555-{start + i}", "brandNameEn": "X", "stockNumber": 5,
              "productNameEn": "zamanlayıcı"} for i in range(n)]
@@ -953,7 +946,6 @@ def test_lcsc_falls_back_to_the_global_search_when_the_list_endpoint_fails(monke
     assert [p["productCode"] for p in prods] == ["C1", "C2", "C3", "C4"] and full is False       # eski davranış: yalnız tam eşleşenler
 
 
-
 class _PrioApi:
     """Her distribütör açık; sorgu sırasını kaydeder. Mouser/Farnell'de 'NE555' metni birden çok ürün verir, üretici no tekil."""
 
@@ -1065,7 +1057,6 @@ def test_text_search_always_shows_the_selection_window_even_for_a_single_certain
     core.search_part(api, "NE555PWR", "Otomatik", choose, lambda s: None, primary_order=["Mouser", "Digikey", "Farnell", "LCSC"],
                      abort_on_cancel=True)
     assert rows == []                                                             # terminal/MCP gibi sessiz çağrılarda tek sonuç otomatik kalır
-
 
 
 def test_timer_ic_gets_reference_u_not_y_and_the_summary_shows_the_number_written_to_the_symbol():
@@ -1250,7 +1241,7 @@ def test_lcsc_partial_match_uses_the_global_search_product_list_and_pages_it(mon
     assert sent[-1][1]["currentPage"] == 3 and len(p3) == 20 and full3 is False and p3[0]["productCode"] == "C101"
 
 
-def test_run_search_is_the_single_call_point_for_gui_cli_and_mcp(monkeypatch):
+def test_run_search_applies_priority_order_and_individual_sources(monkeypatch):
     seen = []
     monkeypatch.setattr(core, "search_part_flex", lambda api, q, mode, choose, status, **kw: seen.append((q, mode, kw)) or {"ok": 1})
     cfg = {"name_source": "Mouser"}
@@ -1259,10 +1250,6 @@ def test_run_search_is_the_single_call_point_for_gui_cli_and_mcp(monkeypatch):
     assert "Digikey" not in kw["primary_order"] and kw["always_ask"] and kw["abort_on_cancel"] and kw["name_dist"] == "Mouser"
     service.run_search("API", cfg, "NE555", "Otomatik", None, None, only={"lcsc"})
     assert seen[-1][2]["primary_order"] is None and seen[-1][2]["only"] == {"lcsc"}          # bireysel: öncelik sırası kullanılmaz
-    import ast
-    import pathlib
-    gui = pathlib.Path(service.__file__).with_name("gui.py").read_text(encoding="utf-8")
-    assert "search_part_flex(" not in gui and "service.run_search(" in gui                      # GUI doğrudan çekirdeği çağırmaz
 
 
 def test_mouser_text_search_falls_back_to_keyword_endpoint_but_numbers_do_not(monkeypatch):
@@ -1305,9 +1292,6 @@ def test_candidate_info_gives_digikey_like_rows_for_mouser_farnell_and_lcsc():
     assert l2["fillable"] is False and "Voltage: 50V" in l2["lines"]
     opts = core.OptList(["a"])
     assert opts.products is None and opts.dist == ""
-    import pathlib
-    gui = pathlib.Path(core.__file__).with_name("gui.py").read_text(encoding="utf-8")
-    assert "_choose_via_window(" in gui and "getattr(options, \"products\", None)" in gui        # üç distribütör tek ürün penceresine yönlenir
 
 
 def test_lcsc_requests_are_limited_to_two_per_second_across_api_instances(monkeypatch):
@@ -1455,10 +1439,6 @@ def test_with_lcsc_can_be_a_callable_evaluated_after_the_choice():
     res = core.search_part(api2, "ab", "Otomatik", pick_no, lambda s: None, only={"mouser"}, always_ask=True, abort_on_cancel=True,
                            with_lcsc=lambda: choice["files"] is not False)
     assert api2.log == ["mouser"] and res["mouser"]                       # LCSC'ye hiç bakılmadı
-    import pathlib
-    gui = pathlib.Path(core.__file__).with_name("gui.py").read_text(encoding="utf-8")
-    assert gui.count("_ask_files_after_pick(d)") == 1 and gui.count("_files_checkbox(bf)") == 1          # tek ürün penceresi
-    assert 'get("_files")' in gui                                                                      # kayıtta cevap tekrar sorulmaz
 
 
 def test_mouser_search_url_joins_manufacturer_and_part_number_with_an_encoded_slash():
@@ -1467,41 +1447,6 @@ def test_mouser_search_url_joins_manufacturer_and_part_number_with_an_encoded_sl
         "https://www.mouser.com/c/?q=Vishay-Vitramon%2FVJ0402D1R0BXCAJ"
     assert core.mouser_search_url("", "NE555") == "https://www.mouser.de/en/c/?q=NE555"
     assert core.dk_open_url("mouser", "12065A1R0BAT2A", None, "KYOCERA AVX").endswith("KYOCERA-AVX%2F12065A1R0BAT2A")
-
-
-def test_candidate_model_keeps_each_source_list_separate_and_binds_a_pick_to_its_own_source():
-    from ki_supply import candidates
-
-    class Api:
-        def dk_ok(self): return True
-        def mouser_ok(self): return True
-        def farnell_ok(self): return False
-        def lcsc_ok(self): return True
-
-        def dk_list(self, q, offset=0):
-            return ([{"ManufacturerProductNumber": f"DK{offset + i}", "Manufacturer": {"Name": "M"}, "QuantityAvailable": 9 - i,
-                      "ProductVariations": [{"DigiKeyProductNumber": f"DK{offset + i}-ND"}]} for i in range(2)], 4, True, [])
-
-        def mouser_search(self, q, start=0):
-            return [{"ManufacturerPartNumber": f"MO{start + i}", "MouserPartNumber": f"81-MO{start + i}", "Manufacturer": "X", "AvailabilityInStock": "5"}
-                    for i in range(2)]
-        mouser_total = 2
-    api = Api()
-    m = candidates.CandidateModel(api, "mouser", "1pF")
-    m.search("1pF")
-    assert [p["MouserPartNumber"] for p in m.state.products] == ["81-MO0", "81-MO1"]
-    m.switch("digikey")                                                    # Mouser listesi kendi durumunda kalır
-    assert m.state.products == [] and m.state.query == "1pF"                # yeni kaynakta aynı metin önerilir, liste boş
-    m.search("1pF")
-    assert m.pick(1).key == "digikey" and m.pick(1).ref == "DK1-ND"        # satır Digi-Key listesinden: kaynak Digi-Key
-    assert m.load_more() == 2 and len(m.state.products) == 4                # Digi-Key ikinci sayfa
-    m.switch("mouser")                                                      # Mouser'a dönünce eski liste kayıttan
-    assert len(m.state.products) == 2 and m.pick(0).key == "mouser" and m.pick(0).ref == "81-MO0"
-    assert len(m.states["digikey"].products) == 4                           # birbirini ezmedi
-    locked = candidates.CandidateModel(api, "mouser", "x", locked=True)
-    with pytest.raises(ValueError):
-        locked.switch("digikey")
-    assert locked.switch("mouser").key == "mouser" and not locked.available("farnell")
 
 
 def test_mouser_datasheet_entry_opens_whatever_link_comes_pdf_or_web_page():
@@ -1513,41 +1458,7 @@ def test_mouser_datasheet_entry_opens_whatever_link_comes_pdf_or_web_page():
     assert core.candidate_info("Mouser", dict(m, DataSheetUrl="https://x/y.html"))["datasheet"] == "https://x/y.html"          # süzme yok
 
 
-def test_product_window_is_wired_to_the_list_button_and_individual_picks_keep_their_own_source():
-    import pathlib
-    gui = pathlib.Path(core.__file__).with_name("gui.py").read_text(encoding="utf-8")
-    assert "self._product_window, model" in gui and "_finish_individual(" in gui and "candidates.CandidateModel(" in gui
-    assert "res[\"pick\"] = model.pick(i)" in gui                                       # seçimin kaynağı satırın listesinden
-
-
-def test_every_selection_flow_uses_the_single_product_window_with_a_locked_source_menu():
-    import pathlib
-    gui = pathlib.Path(core.__file__).with_name("gui.py").read_text(encoding="utf-8")
-    assert "def _table_choose" not in gui and "tk.Listbox" in gui                       # eski ikinci pencere gitti (düz liste yalnız ürün olmayan sorular için)
-    assert gui.count("def list_dialog") == 1 and "self._product_window(model, \"Ürün seçimi\")" in gui
-    assert gui.count("candidates.CandidateModel(") == 3                                 # Liste görünümü (aktif), Digi-Key listesi ve Mouser/Farnell/LCSC (kilitli)
-    assert gui.count("True, states=self._list_states_get()") == 2 and "False, states=self._list_states_get()" in gui
-
-
-def test_list_view_does_not_search_by_itself():
-    import pathlib
-    gui = pathlib.Path(core.__file__).with_name("gui.py").read_text(encoding="utf-8")
-    assert "d.after(50, do_search)" not in gui                  # açılışta kendiliğinden arama yok
-    assert "else:\n                do_search()" not in gui          # kaynak değişince de kendiliğinden arama yok
-
-
-def test_product_window_shows_a_moving_bar_while_searching():
-    import pathlib
-    gui = pathlib.Path(core.__file__).with_name("gui.py").read_text(encoding="utf-8")
-    assert "wait_bar = ttk.Progressbar(head, mode=\"indeterminate\"" in gui and "wait_bar.start(12)" in gui
-    assert "wait_bar.stop()" in gui and "wait_bar.pack_forget()" in gui
-
-
-def test_same_product_does_not_query_lcsc_again_but_a_different_one_asks_in_the_gui():
-    import pathlib
-    gui = pathlib.Path(core.__file__).with_name("gui.py").read_text(encoding="utf-8")
-    assert "def _lcsc_gate(self, res)" in gui and "mpn_key(prev.get(\"mpn\")) == mpn_key(res.get(\"mpn\"))" in gui
-    assert gui.count("with_lcsc=self._lcsc_gate") == 3 and "replace_lcsc" not in gui or "_refresh_lcsc" in gui
+def test_merged_results_keep_the_screen_lcsc_data_unless_refresh_is_asked():
     from ki_supply import browser
     prev = {"mpn": "AB1", "mouser": {"x": 1}, "lcsc": {"productCode": "C1"}, "notes": []}
     new = {"mpn": "AB2", "dk": {"y": 2}, "lcsc": {"productCode": "C2"}, "notes": []}
@@ -1555,13 +1466,6 @@ def test_same_product_does_not_query_lcsc_again_but_a_different_one_asks_in_the_
     assert kept["lcsc"]["productCode"] == "C1"                                                   # varsayılan: ekrandaki LCSC verisi kalır
     swapped = browser.merge_results(prev, new, {"dk"}, lambda a, b: True, replace_lcsc=True)
     assert swapped["lcsc"]["productCode"] == "C2"                                                # kullanıcı 'yenilensin' dedi
-
-
-def test_a_different_part_asks_only_one_question_in_the_gui():
-    import pathlib
-    gui = pathlib.Path(core.__file__).with_name("gui.py").read_text(encoding="utf-8")
-    assert "def _ask_choice(self, title, text, labels)" in gui and "self._mismatch_choice = (\"keep\", \"refresh\", \"new\")[i]" in gui
-    assert "return choice != \"new\"" in gui                                      # birleştirme sorusu, kapıda verilen cevabı kullanır
 
 
 def test_mpn_from_name_takes_the_end_of_the_symbol_name_and_verifies_it_at_a_distributor():

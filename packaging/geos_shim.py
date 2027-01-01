@@ -15,6 +15,8 @@ def libs_dir():
     if getattr(sys, "frozen", False):
         return os.path.join(sys._MEIPASS, "shapely.libs")         # PyInstaller bağımlılıkları da buraya koyar: tek kopya
     spec = importlib.util.find_spec("shapely")                # içe aktarmaz
+    if sys.platform == "darwin":                              # macOS paketinde kitaplıklar shapely/.dylibs içinde
+        return os.path.join(os.path.dirname(spec.origin), ".dylibs")
     return os.path.join(os.path.dirname(os.path.dirname(spec.origin)), "shapely.libs")
 
 
@@ -22,7 +24,7 @@ def _load():
     d = libs_dir()
     if hasattr(os, "add_dll_directory"):
         os.add_dll_directory(os.path.abspath(d))
-    for pat in ("msvcp140*.dll", "geos-*.dll", "libgeos-*.so*", "geos_c*.dll", "libgeos_c*.so*"):   # sıra: bağımlılıklar önce
+    for pat in ("msvcp140*.dll", "geos-*.dll", "libgeos-*.so*", "geos_c*.dll", "libgeos_c*.so*", "libgeos.*.dylib", "libgeos_c*.dylib"):   # sıra: bağımlılıklar önce
         for f in sorted(glob.glob(os.path.join(d, pat))):
             lib = C.CDLL(f)
             if "geos_c" in os.path.basename(f):

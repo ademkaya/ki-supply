@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ki-supply · What the BOM file should look like</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#222;background:#fff}h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:1.5rem}pre{background:#f4f4f5;padding:.8rem;border-radius:6px;overflow:auto}code{background:#f4f4f5;padding:0 .25rem;border-radius:3px}@media(prefers-color-scheme:dark){body{color:#e6e6e6;background:#1c1c1e}pre,code{background:#2c2c2e}}</style></head><body>
+<h1>What the BOM file should look like</h1>
+<p>The BOM stock scan looks up the parts of your list at the distributors. It expects the following.</p>
+<h2>File</h2>
+<ul>
+<li>File type: <b>.xlsx, .xlsm, .csv</b> or <b>.txt</b>. The old <b>.xls</b> is not supported; save it as .xlsx in Excel.</li>
+<li>The CSV/TXT separator can be a comma, a semicolon or a tab.</li>
+<li>The first row must be a <b>header row</b>. In an Excel file the active sheet is read.</li>
+<li>A dropped file can be at most 10 MB; for a larger one type its path.</li>
+</ul>
+<h2>Columns</h2>
+<ul>
+<li>At least one of a <b>manufacturer part number</b> column and a <b>Digi-Key number</b> column is needed.</li>
+<li>Headers recognised automatically: <code>MPN</code>, <code>Manufacturer Part Number</code>, <code>Part Number</code>; for Digi-Key a header containing <code>Digi-Key</code> or <code>DigiKey</code>.</li>
+<li>Otherwise you pick the column from the lists in the window.</li>
+<li>A row with both cells empty is skipped. Other columns are left alone.</li>
+</ul>
+<h2>Example (CSV)</h2>
+<pre id="example">Designator,Quantity,Manufacturer Part Number,Digi-Key Part Number
+"R1, R2",2,RC0603FR-0710KL,311-10.0KHRCT-ND
+C1,1,CL10B104KB8NNNC,
+U1,1,NE555DR,296-6501-1-ND</pre>
+<h2>Result</h2>
+<ul>
+<li>The original file is not changed. The result goes into a copy whose name ends in <code>_stock</code>.</li>
+<li>Distributor number and stock columns are added to the copy.</li>
+</ul>
+</body></html>

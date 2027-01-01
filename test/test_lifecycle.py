@@ -33,23 +33,6 @@ def test_scan_blocks_from_before_are_recognised():
     assert cols["dk_no"] == 1 and "durum" not in cols
 
 
-def test_main_screen_banner_follows_the_part(env):
-    import pytest
-    tk = pytest.importorskip("tkinter")
-    from ki_supply import gui
-    try:
-        root = tk.Tk()
-    except tk.TclError:
-        pytest.skip("ekran yok")
-    root.withdraw()
-    app = gui.App(root)
-    app.show_lifecycle(core.part_lifecycle({"dk": DK}))
-    assert app.life_label.winfo_manager() == "pack" and "22.06.2018" in app.life_label.cget("text")
-    app.clear()
-    assert not app.life_label.winfo_manager() and app._life is None
-    root.destroy()
-
-
 def test_terminal_and_mcp_lists_show_the_status():
     from ki_supply import ops, render
     assert core.candidate_info("Mouser", {"LifecycleStatus": "Obsolete"})["life"] == "obsolete"

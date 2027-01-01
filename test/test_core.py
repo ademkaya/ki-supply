@@ -246,8 +246,6 @@ def test_library_listing_and_browser_know_the_tme_slot(tmp_path):
     """5. yuva (TME): kütüphane listesi/gezgini 'Distributor Number 5' ya da TME adlı yuvada KeyError vermez; sütun sırası DISTRIBUTORS ile aynı."""
     from ki_supply import browser
     assert [k for k, _ in browser.DISTRIBUTORS][-1] == "tme" and browser._CANON["TME"] == "tme"
-    from ki_supply import gui_browser
-    assert [c[0] for c in gui_browser.COLS[3:3 + len(browser.DISTRIBUTORS)]] == [k for k, _ in browser.DISTRIBUTORS]
 
 
 def test_bom_columns_include_tme_and_old_blocks_are_still_recognised():
@@ -255,26 +253,6 @@ def test_bom_columns_include_tme_and_old_blocks_are_still_recognised():
     keys = [k for k, _ in core.BOM_OUT]
     assert keys[-5:] == ["tme_no", "tme", "not", "durum", "muadil"] and core.BOM_KEYS[-1] == "tme" and core.BOM_HEADERS[-1] == "TME stok"
     assert [k for k, _ in core.BOM_OUT_V6] == [k for k in keys if not k.startswith("tme") and k not in ("durum", "muadil")]
-
-
-def test_gui_does_not_ask_to_download_again_when_files_are_already_in_the_library(tmp_path):
-    """Hata (06.12.2026): 'Model indir' sonrası 'Kütüphaneye kaydet' aynı parça için yine 'indirilsin mi?' soruyordu."""
-    from types import SimpleNamespace
-    from ki_supply import gui
-    pretty = tmp_path / "t.pretty"
-    pretty.mkdir()
-    (tmp_path / "t.3dshapes").mkdir()
-    (tmp_path / "t.3dshapes" / "C1206.step").write_text("x", encoding="utf-8")
-    (pretty / "C1206.kicad_mod").write_text('(footprint "C1206" (model "${KIPRJMOD}/t.3dshapes/C1206.step"))', encoding="utf-8")
-    sym = ('(kicad_symbol_lib (symbol "P" (property "Footprint" "t:C1206") (symbol "P_1_1" (pin passive line (at 0 0 0) (length 2) '
-           '(name "1") (number "1")))))')
-    (tmp_path / "t.kicad_sym").write_text(sym, encoding="utf-8")
-    eff = {"library": str(tmp_path / "t.kicad_sym"), "pretty_dir": str(pretty), "model_dir": str(tmp_path / "t.3dshapes"),
-           "model_var": "", "project_root": str(tmp_path)}
-    me = SimpleNamespace(eff=eff, _ee_done={"C77"})
-    assert gui.App._files_already_present(me, "P", {"Footprint": "t:C1206"}, "C77") is True                # bu oturumda indirildi
-    me2 = SimpleNamespace(eff=eff)
-    assert gui.App._files_already_present(me2, "P", {"Footprint": "t:YOK"}, "C1") is False                 # footprint dosyası yok: sorulur
 
 
 _FP2 = '''(footprint "T" (layer "F.Cu")
@@ -396,20 +374,6 @@ def test_preview_primitives_show_incoming_and_model_proposal_side_by_side(tmp_pa
     assert any(c == "crt_new" for _a, _b, c in prop["lines"])                                                  # seçili yoğunluğun courtyard çizgileri
     bb = core.preview_bounds(r, "orta")
     assert bb[2] - bb[0] >= 6.0 and bb[3] - bb[1] >= 6.0                                                        # ikisini birden kapsar (gelen 3×6, model 6×3)
-
-
-def test_gui_remembers_failed_and_declined_downloads_per_lcsc_code(monkeypatch):
-    """Hata (06.12.2026): model indirme başarısız olduktan sonra 'Kaydet' aynı LCSC kodu için yine 'indirilsin mi?' soruyordu."""
-    from types import SimpleNamespace
-    from ki_supply import gui
-    me = SimpleNamespace()
-    me._ee_failed = gui.App._ee_failed.fget(me)
-    assert gui.App._ee_declined.fget(me) is gui.App._ee_declined.fget(me)         # oturum boyunca aynı küme
-    monkeypatch.setattr(gui, "easyeda_availability", lambda code: (False, f"{code} için çizim yok"))
-    me._ee_probe = lambda code: gui.App._ee_probe(me, code)
-    assert gui.App._ee_probe(me, "C1") is False and me._ee_failed["C1"] == "C1 için çizim yok"     # sormadan atlanır, neden kayıtlı
-    monkeypatch.setattr(gui, "easyeda_availability", lambda code: (None, ""))                      # ağ yok: kontrol edilemedi -> sorulur
-    assert gui.App._ee_probe(me, "C2") is True and "C2" not in me._ee_failed
 
 
 _WRL_PLATE = """#VRML V2.0 utf8

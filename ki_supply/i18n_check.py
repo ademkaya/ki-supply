@@ -19,7 +19,7 @@ SKIP_TEXTS = {"Türkçe",                                   # dil adı kendi dil
               "üzerine yazıldı"}                          # koşullu ifadenin parçası; tam satırlar tabloda ("3D model: üzerine yazıldı ({})" ...)
 SKIP_PREFIXES = ("satır {}",                              # rapor-<ad>.txt dosyasına yazılan satırlar: dosya Türkçe yazılır
                  "IPv4 zorlaması")                        # yalnız hata.log
-CHECKED_FILES = ("gui.py", "gui_browser.py", "browser.py", "core.py", "service.py", "ops.py")
+CHECKED_FILES = ("browser.py", "core.py", "service.py", "ops.py")
 
 
 def _template(node):

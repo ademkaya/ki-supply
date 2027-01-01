@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ki-supply · So sollte die BOM-Datei aussehen</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#222;background:#fff}h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:1.5rem}pre{background:#f4f4f5;padding:.8rem;border-radius:6px;overflow:auto}code{background:#f4f4f5;padding:0 .25rem;border-radius:3px}@media(prefers-color-scheme:dark){body{color:#e6e6e6;background:#1c1c1e}pre,code{background:#2c2c2e}}</style></head><body>
+<h1>So sollte die BOM-Datei aussehen</h1>
+<p>Die BOM-Bestandsprüfung sucht die Teile Ihrer Liste bei den Distributoren. Erwartet wird Folgendes.</p>
+<h2>Datei</h2>
+<ul>
+<li>Dateityp: <b>.xlsx, .xlsm, .csv</b> oder <b>.txt</b>. Das alte <b>.xls</b> wird nicht unterstützt; in Excel als .xlsx speichern.</li>
+<li>Als CSV/TXT-Trennzeichen gehen Komma, Semikolon oder Tabulator.</li>
+<li>Die erste Zeile muss eine <b>Kopfzeile</b> sein. In einer Excel-Datei wird das aktive Blatt gelesen.</li>
+<li>Eine hineingezogene Datei darf höchstens 10 MB groß sein; für größere den Pfad eingeben.</li>
+</ul>
+<h2>Spalten</h2>
+<ul>
+<li>Mindestens eine Spalte mit <b>Herstellerteilenummer</b> oder <b>Digi-Key-Nummer</b> ist nötig.</li>
+<li>Automatisch erkannte Überschriften: <code>MPN</code>, <code>Manufacturer Part Number</code>, <code>Part Number</code>; für Digi-Key eine Überschrift mit <code>Digi-Key</code> oder <code>DigiKey</code>.</li>
+<li>Sonst wählen Sie die Spalte in den Listen des Fensters.</li>
+<li>Zeilen, in denen beide Zellen leer sind, werden übersprungen. Andere Spalten bleiben unberührt.</li>
+</ul>
+<h2>Beispiel (CSV)</h2>
+<pre id="example">Designator,Quantity,Manufacturer Part Number,Digi-Key Part Number
+"R1, R2",2,RC0603FR-0710KL,311-10.0KHRCT-ND
+C1,1,CL10B104KB8NNNC,
+U1,1,NE555DR,296-6501-1-ND</pre>
+<h2>Ergebnis</h2>
+<ul>
+<li>Die Originaldatei wird nicht geändert. Das Ergebnis steht in einer Kopie, deren Name auf <code>_stock</code> endet.</li>
+<li>In der Kopie kommen Spalten für Distributornummer und Bestand hinzu.</li>
+</ul>
+</body></html>

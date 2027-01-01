@@ -1174,6 +1174,35 @@ def model_ref(model_dir, model_var, fname, ref_prefix=""):
     return os.path.join(model_dir, fname).replace("\\", "/")
 
 
+ORIGINALS_DIR = ".ki-supply-original"     # .pretty içinde alt klasör: KiCad ve listeler buraya bakmaz
+
+
+def _original_path(footprint):
+    folder, name = os.path.split(footprint)
+    return os.path.join(folder, ORIGINALS_DIR, os.path.splitext(name)[0] + ".orig")
+
+
+def keep_original_footprint(src, footprint):
+    """İndirilen asıl çizimi saklar: inceleme penceresinde solda o durur. Yazılamazsa kayıt yine sürer."""
+    try:
+        dst = _original_path(footprint)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
+    except OSError as e:
+        log_error("Asıl footprint saklanamadı: " + repr(e))
+
+
+def original_footprint(footprint):
+    """Saklanan asıl çizimin metni; yoksa ya da bozuksa None."""
+    try:
+        with open(_original_path(footprint), encoding="utf-8") as f:
+            text = f.read()
+        parse_sexpr(text)
+        return text
+    except Exception:  # noqa
+        return None
+
+
 def write_footprint(src, dst, new_name, model, fix=None):
     """EasyEDA footprint'ini hedefe yazar: modül adı ve 3D model yolu güncellenir.
     model=None ise model satırı silinir. fix: {"density": yoğunluk | None, "attr": bool, "bb3": 3D sınır, "desc": metin}
@@ -6769,7 +6798,7 @@ def load_config():
     cfg = {"mouser_key": "", "dk_id": "", "dk_secret": "", "farnell_key": "",
            "farnell_store": "de.farnell.com", "lcsc_enabled": True,
            "dk_site": "DE", "currency": "EUR", "mouser_site": "www.mouser.de", "lang": "en",
-           "model_dir": "", "model_var": "", "easyeda_enabled": True, "easyeda_ask": True, "library": "",
+           "model_dir": "", "model_var": "", "easyeda_enabled": False, "easyeda_ask": True, "library": "",
            "pretty_dir": "", "default_project": "", "tme_token": "", "tme_secret": "", "dist_order": ["Mouser", "Digikey", "LCSC", "Farnell", "TME"], "name_source": "Digikey", "bom_path": "", "bom_col": "",
            "bom_mpn_col": "", "bom_dk_col": ""}
     try:
@@ -7376,6 +7405,9 @@ class SaveFlow:
             elif cf == "Mevcut olanı kullan":
                 values["Footprint"] = f"{nick}:{fp_name}"
                 report.append(f"Footprint: mevcut kullanıldı ({fp_name})")
+                have = os.path.join(pdir, fp_name + ".kicad_mod")
+                if not self.dry_run and os.path.exists(have) and original_footprint(have) is None:
+                    keep_original_footprint(fp_src, have)            # eski kayıtlar: parça yeniden kaydedilince asıl çizim de gelir
             else:
                 if cf == "Yeni adla ekle":
                     fp_name = free_name(pdir, fp_name, ".kicad_mod", lcsc)
@@ -7414,6 +7446,7 @@ class SaveFlow:
                     self.backups.append(backup_footprint(dst))
                 os.makedirs(os.path.dirname(dst), exist_ok=True)          # yeni .pretty klasörü
                 write_footprint(src, dst, nm, m_ref, fix)
+                keep_original_footprint(src, dst)
                 self.writes.append(dst)
             if m_write:
                 self.ui.log_write(f"3D model kopyalanıyor: {m_write[1]}", "step")

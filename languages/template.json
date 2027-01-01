@@ -1467,7 +1467,6 @@
     "on (no key needed)": "",
     "off": "",
     "not installed ({})": "",
-    "for the desktop app": "",
     "for BOM files": "",
     "for part images": "",
     "for EasyEDA footprint/3D download": "",
@@ -1747,7 +1746,6 @@
     "Nothing saved in this session to undo.": "",
     "Size / scale": "",
     "Rotate": "",
-    "Copy selection to proposal": "",
     "Reset manual edits": "",
     "Fit": "",
     "Create WRL": "",
@@ -1760,7 +1758,6 @@
     "WRL files created.": "",
     "Could not create WRL: model not listed or kicad-cli not found.": "",
     "Wheel: zoom, drag with right button: pan": "",
-    "Copy / paste: select on the left (click, Shift+click, box); Ctrl+C, Ctrl+V": "",
     "Silkscreen marks (click the right drawing, drag)": "",
     "Where to search": "",
     "Extra marks (pick one, click the right drawing; drag to move, double-click to change layers)": "",
@@ -1844,6 +1841,17 @@
     "Write it? y = yes (over the filled fields too), b = empty fields only, Enter = cancel:": "",
     "The manufacturer numbers differ. Add this result to the current part? (y = add, Enter = start a new part):": "",
     "y = write, n = do not write (Enter = do not write):": "",
-    "Add it? Type 'y' and press Enter to confirm (Enter alone = not added):": ""
+    "Add it? Type 'y' and press Enter to confirm (Enter alone = not added):": "",
+    "Choose the library folder": "",
+    "The symbol library is not set yet; parts cannot be saved until it is.": "",
+    "The symbol file, footprints and 3D models are kept in the folder you choose.": "",
+    "Later": "",
+    "Choose folder": "",
+    "Original (downloaded)": "",
+    "for the chooser windows": "",
+    "Delete footprint": "",
+    "Footprint \"{}\" will be deleted (backup: {}).": "",
+    "Symbols using this footprint: {}": "",
+    "What should the BOM file look like?": ""
   }
 }

@@ -3,6 +3,7 @@
 import csv
 import os
 import re
+from pathlib import Path
 from urllib.parse import quote
 
 from . import core, ops, service, webbrowsers
@@ -221,6 +222,28 @@ def browse(path):
     return {"path": full, "parent": "" if up == full else up, "dirs": dirs[:500], "files": files[:500]}
 
 
+APP_FOLDER = "ki-supply"                    # ad verilmeden Masaüstü/Belgeler/ana klasör seçilirse açılan klasör
+
+
+def _safe_name(name):
+    """Klasör ve dosya adında kullanılamayan karakterler hata yerine boşluk olur."""
+    return " ".join(re.sub(r'[<>:"/\\|?*\x00-\x1f]', " ", str(name or "")).split()).strip(". ")[:60]
+
+
+def _project_folder(folder, name):
+    """Web arayüzünde dosyaların yazılacağı klasör: ad verildiyse seçilen klasörün altında o adla; klasörün adı zaten oysa ya da
+    o adlı kütüphane içindeyse klasörün kendisi. Ad yoksa ve kullanıcının kendi klasörü seçildiyse altında ki-supply."""
+    root = Path(os.path.abspath(os.path.expanduser(folder)))
+    if name:
+        if root.name.lower() == name.lower() or name.lower() in (n.lower() for n in service.library_names(root)):
+            return str(root)
+        return str(root / name)
+    own = (Path.home(), service.user_desktop(), service.user_documents())
+    if any(os.path.normcase(str(root.resolve())) == os.path.normcase(str(p.resolve())) for p in own):
+        return str(root / APP_FOLDER)
+    return str(root)
+
+
 def detect_folder(folder, name=""):
     """Seçilen proje klasöründe ne var? Yalnız OKUR. Klasör boşsa etkin yerel kütüphane anlatılır (yoksa {})."""
     folder = str(folder or "").strip().strip('"')
@@ -231,9 +254,9 @@ def detect_folder(folder, name=""):
         folder, name = slot["folder"], name or slot["name"]
     if not os.path.isdir(folder):
         raise service.ServiceError("Klasör bulunamadı: " + folder)
-    root = service.resolve_project_dir(folder, True)
+    name = _safe_name(name)
+    root = service.resolve_project_dir(_project_folder(folder, name), True)
     names = sorted(service.library_names(root))
-    name = service.clean_library_name(name)
     if not name and len(names) > 1 and root.name.lower() not in (n.lower() for n in names):
         return {"folder": folder, "found": True, "names": names, "name": ""}
     lay = service.project_layout(root, name or None)
@@ -255,7 +278,8 @@ def set_folder(body):
     if not folder or not os.path.isdir(folder):
         raise service.ServiceError("Klasör bulunamadı: " + (folder or "(boş)"))
     change = ops.set_local_library_path if kind == "local" else ops.set_default_library_path
-    out = change(core.load_config(), folder, str(body.get("name") or "").strip() or None, trusted=True)
+    name = _safe_name(body.get("name"))
+    out = change(core.load_config(), _project_folder(folder, name), name or None, trusted=True)
     if isinstance(out, dict) and out.get("error"):
         raise service.ServiceError(str(out["error"]))
     return out

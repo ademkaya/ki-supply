@@ -92,14 +92,14 @@ tr.flash td{animation:flash 1.2s ease-out}@keyframes flash{from{background:rgba(
 #dirs{width:min(640px,92vw)}#dirlist{display:flex;flex-direction:column;gap:2px;max-height:55vh;overflow:auto}#dirlist button{text-align:left}#dirlist span{padding:2px 10px;color:var(--mute)}
 #fpdlg{width:98vw;max-width:1600px;height:95vh;max-height:95vh;padding:10px 12px}.fpwin{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;height:100%}
 .fpwin aside{display:flex;flex-direction:column;gap:6px;min-height:0}.fpfind{display:flex;gap:6px;align-items:center}.fpfind input{flex:1;min-width:0}
-#fpnames{flex:1;margin:0;padding:0;list-style:none;overflow:auto;border:1px solid var(--line);border-radius:4px}#fpnames li{padding:2px 8px;cursor:pointer}#fpnames li.bad{font-weight:700}#fpnames li.sel{background:var(--accent);color:#fff}
+#fpnames{flex:1;margin:0;padding:0;list-style:none;overflow:auto;border:1px solid var(--line);border-radius:4px}#fpnames li{padding:2px 8px;cursor:pointer}#fpnames li.bad{font-weight:700}#fpnames li.sel{background:var(--accent);color:#fff}#fpnames li{display:flex;align-items:center;gap:4px}#fpnames li[hidden]{display:none}#fpnames .name{flex:1;min-width:0;overflow-wrap:anywhere}#fpnames .del{visibility:hidden;flex:none;border:0;background:none;padding:0 4px;color:inherit;cursor:pointer}#fpnames li:hover .del,#fpnames li:focus-within .del{visibility:visible}
 .fpmain{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}.fphead,.fphead span{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.fphead b{margin-right:8px}
 .badge{color:#fff;font-size:11px;padding:1px 6px;border-radius:2px;background:#2e7d32}.badge.agir{background:#c62828}.badge.uyari{background:#e07b00}.badge.bilgi{background:#2f6db5}
 .fpviews{flex:1 0 340px;height:340px;display:grid;grid-template-columns:1fr 1fr 150px;grid-template-rows:minmax(0,1fr);gap:8px}.fpviews figure{margin:0;display:flex;flex-direction:column;min-height:0}.fpviews figcaption{display:flex;gap:6px;align-items:center;min-height:20px}.fpviews figcaption small{margin-left:auto;color:var(--mute);font-size:11px}
 .fpviews svg{flex:1 1 0;min-height:0;height:0;width:100%;background:#fff;border:1px solid #bbb;touch-action:none}
 .fplegend{display:flex;flex-direction:column;gap:3px;font-size:12px}.fplegend label{display:flex;gap:4px;align-items:center}.fplegend i{width:13px;height:13px;flex:none}
 .fprow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0}.fpmain fieldset{border:1px solid var(--line);border-radius:4px;margin:0;padding:3px 10px 6px}.fpmain legend{font-size:12px;color:var(--mute)}
-.fpmain button{padding:3px 10px}.fpmain input[type=number]{width:70px}#fpflags{display:grid;grid-template-columns:repeat(3,max-content);gap:2px 16px}#fpmsg{margin:0;min-height:18px}.fpbuttons{display:flex;gap:6px}.fpbuttons .spacer{flex:1}
+.fpmain button{padding:3px 10px}.fpmain input[type=number]{width:70px}#fpflags{display:grid;grid-template-columns:repeat(3,max-content);gap:2px 16px}#fpmsg{margin:0;min-height:18px}.fpbuttons{display:flex;gap:6px}.fpbuttons .spacer{flex:1}.fpmain .fpbuttons{position:sticky;bottom:0;z-index:2;flex:none;flex-wrap:wrap;background:var(--panel);border-top:1px solid var(--line);padding:6px 0}
 #search{flex-wrap:wrap}#search #q{flex:1 1 180px;min-width:180px;width:auto}#search #mode{flex:0 0 auto;width:auto}
 #fpdlg,#fpmarkdlg{user-select:none}#fpdlg input{user-select:text}.fpviews svg:focus{outline:none}.prefs[hidden]{display:none}.linklike{display:block;border:0;background:none;padding:0;margin:-6px 0 10px;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:12px}.linklike[hidden]{display:none}.group{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:0 0 6px;min-width:0}.group legend{font-weight:600;padding:0 6px}.group .wide,.prefs>.group{grid-column:1/-1}.group .prefs{max-height:none;overflow:visible;margin:0}.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none}.tabs button[aria-selected=true]{border-bottom-color:var(--accent);font-weight:600}.right{display:flex;flex-direction:row;gap:8px;justify-content:flex-end;align-items:stretch}#model{background:#0f9d8a;border-color:#0f9d8a;color:#fff;font-weight:600}#model:hover:not(:disabled){filter:brightness(1.08)}#model:disabled{opacity:.45}#model[hidden]{display:none}.prefs .wide{grid-column:1/-1}.prefs summary{cursor:pointer;font-weight:600;padding:6px 0}#dirnew[hidden]{display:none}#dirnew input{flex:1}#actions{display:flex;margin-bottom:4px}#actions .live{margin:0}#dist input.cell{width:100%;min-width:0;border-color:transparent;background:transparent;padding:3px 6px}#dist input.cell:hover,#dist input.cell:focus{border-color:var(--line);background:var(--panel)}#dist input.cell.changed{background:var(--warn)}.addline[hidden]{display:none}td.end{width:1%;padding:2px 0 2px 6px}td.end button.cross{border-color:transparent;background:none;color:var(--mute);padding:2px 8px}td.end button.cross:hover{color:var(--bad);border-color:var(--line)}#dist input.cell{margin-left:-7px}#dist input.cell.new{border-color:var(--line);margin-left:0}.addline{width:100%;flex-basis:100%;display:flex;align-items:center;gap:0;border:0;background:none;padding:2px 0}.addline::before,.addline::after{content:"";flex:1;height:1px;background:var(--line)}.addline .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--mute);font-size:12px;font-weight:600;transition:color .15s,border-color .15s,background .15s}.addline:hover::before,.addline:hover::after,.addline:focus-visible::before,.addline:focus-visible::after{background:var(--accent)}.addline:hover .pill,.addline:focus-visible .pill{color:var(--accent);border-color:var(--accent);background:var(--soft)}#editcount{margin-left:auto}button.cross{color:var(--bad);padding:4px 10px}#fields [hidden]{display:none}#fields input.changed{background:var(--warn)}.icon{padding:5px 7px;line-height:0}.sun{display:none}[data-theme=dark] .sun{display:inline}[data-theme=dark] .moon{display:none}.tools{margin-top:24px;align-self:stretch}.tools fieldset{flex:1;min-width:0;flex-direction:column;align-items:stretch}#fpmarklayers{display:grid;gap:4px}#fpmarkdlg p{margin:6px 0}
 dialog{margin:auto;border:1px solid var(--line);border-radius:10px;padding:16px;width:min(640px,92vw);background:var(--panel);color:var(--text)}
@@ -137,6 +137,8 @@ dialog pre{height:auto;max-height:50vh}dialog .row{display:flex;gap:8px;justify-
   </section>
 </main>
 <div id="bar"><div id="status">Hazır.</div></div>
+<dialog id="setup"><h3>Kütüphane klasörünü seç</h3><p>Sembol kütüphanesi henüz ayarlanmadı; ayarlanmadan parça kaydedilemez.</p><p class="hint">Sembol dosyası, footprint ve 3D modeller seçtiğin klasörde tutulur.</p><p id="setupmsg"></p>
+<div class="row"><button type="button" id="setuplater">Daha sonra</button><button type="button" id="setuppick" class="primary">Klasör seç</button></div></dialog>
 <dialog id="bom">
 <h3>BOM stok taraması</h3>
 <div id="drop" tabindex="0">BOM dosyasını buraya sürükleyip bırak<small>ya da tıklayıp seç · .xlsx, .xlsm, .csv, .txt</small></div>
@@ -149,7 +151,7 @@ dialog pre{height:auto;max-height:50vh}dialog .row{display:flex;gap:8px;justify-
 <button type="button" id="bomdl" hidden>Sonucu indir</button>
 <button type="button" id="bomlib">Bu BOM'dan kütüphane oluştur</button></div>
 <div id="bombusy" hidden><span class="spin"></span><progress id="bombar"></progress></div><p id="bommsg"></p><div id="bomtable"></div>
-<div class="row"><button type="button" id="bomclose">Kapat</button></div></dialog>
+<div class="row"><a href="/bom-help" target="_blank" rel="noopener" style="margin-right:auto">BOM dosyası nasıl olmalı?</a><button type="button" id="bomclose">Kapat</button></div></dialog>
 <dialog id="opdlg"><form id="opform"><h3 id="optitle"></h3><div id="opbody" class="prefs"></div>
 <div class="row"><button type="button" id="opclose">Vazgeç</button><button class="primary" id="opok">Devam</button></div></form></dialog>
 <dialog id="onlydlg"><form method="dialog"><p id="onlytext"></p><div class="row"><button value="add" class="primary">Bu parçaya ekle</button><button value="new">Yeni parça olarak aç</button><button value="stay">Vazgeç</button></div></form></dialog>
@@ -163,11 +165,10 @@ dialog pre{height:auto;max-height:50vh}dialog .row{display:flex;gap:8px;justify-
 <div class="fpmain">
 <div class="fphead"><b id="fptitle"></b><span id="fpissues"></span></div>
 <div class="fpviews">
-<figure><figcaption><span>Şimdiki</span></figcaption><svg id="fpbefore" tabindex="-1"></svg></figure>
+<figure><figcaption><span id="fpbeforecap">Şimdiki</span></figcaption><svg id="fpbefore" tabindex="-1"></svg></figure>
 <figure><figcaption><span>Öneri</span><span id="fpafterissues"></span><small>Tekerlek: yakınlaştır, sağ tuşla sürükle: kaydır</small></figcaption><svg id="fpafter" tabindex="-1"></svg></figure>
 <div class="fplegend"><b>Katmanlar</b><div id="fplayers"></div><button type="button" id="fpall">Hepsi</button><button type="button" id="fpnone">Hiçbiri</button><button type="button" id="fpfit">Sığdır</button></div></div>
 <div class="fprow" id="fpdensity"></div>
-<fieldset class="fprow"><legend>Kopyala / yapıştır: soldan seç (tık, Shift+tık, kutu); Ctrl+C, Ctrl+V</legend><button type="button" id="fpcopy">Seçileni öneriye kopyala</button><select id="fplayer"></select></fieldset>
 <fieldset><legend>Öznitelikler</legend><div class="fprow"><label>Bileşen türü: <select id="fpkind"><option value="smd">SMD</option><option value="through_hole">Through hole</option><option value="">Belirtilmemiş</option></select></label><span id="fpfileattr" class="hint"></span></div><div id="fpflags"></div></fieldset>
 <label><input type="checkbox" id="fpdrawings"> Silkscreen ve yorum katmanını 3D modelden yenile (mevcut çizgiler silinir)</label>
 <fieldset class="fprow"><legend>Ek işaretler (birini seç, sağdaki çizime tıkla; sürükleyip taşı, çift tıkla katmanını değiştir)</legend><span>Ekle:</span><button type="button" data-mark="dot">●</button><button type="button" data-mark="plus">+</button><button type="button" data-mark="minus">−</button><button type="button" data-mark="triangle">▶</button><button type="button" data-mark="arrow">➜</button>
@@ -176,6 +177,7 @@ dialog pre{height:auto;max-height:50vh}dialog .row{display:flex;gap:8px;justify-
 <p id="fpmsg"></p>
 <div class="fpbuttons"><button type="button" id="fpwrl" hidden>WRL üret</button><span class="spacer"></span><button type="button" id="fpundo" disabled>Geri al</button><button type="button" id="fpsave" class="primary">Kaydet</button><button type="button" id="fpprev">Önceki</button><button type="button" id="fpskip">Sonraki</button><button type="button" id="fpclose">Kapat</button></div>
 </div></div></dialog>
+<dialog id="confirmdlg"><form method="dialog"><p id="confirmtext" style="white-space:pre-line"></p><div class="row"><button value="ok" class="primary" autofocus>Tamam</button><button value="no">Vazgeç</button></div></form></dialog>
 <dialog id="report"><h3 id="reptitle"></h3><pre id="repbody"></pre><div class="row"><button type="button" id="repclose">Kapat</button></div></dialog>
 <dialog id="pick"><h3>Parça seç</h3><p id="pickwhy"></p><div id="picklist"></div>
 <div class="live"><button type="button" id="pickmore">Daha fazla</button><span>Başka dağıtıcıda ara:</span><span id="pickdist"></span></div>
@@ -193,6 +195,10 @@ let parts = [], found = null;
 function el(tag, text, attrs = {}) {                 // veri her zaman metin olarak konur, HTML olarak yorumlanmaz
   const e = document.createElement(tag); if (text !== undefined) e.textContent = text;
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e;
+}
+function askUser(text) {                           // tarayıcının onay kutusu yerine: tarayıcı onu "bir daha sorma" ile kalıcı "hayır" yapabiliyor
+  const d = $("#confirmdlg"); $("#confirmtext").textContent = translate(text); d.returnValue = ""; d.showModal();
+  return new Promise(done => d.addEventListener("close", () => done(d.returnValue === "ok"), {once: true}));
 }
 async function api(path, body) {
   const r = await fetch(path, {method: body ? "POST" : "GET", headers: {"X-Token": token, "Content-Type": "application/json"},
@@ -377,7 +383,16 @@ async function load() {
   $("#target").replaceChildren(...lib.targets.map(t => el("option", t.label, {value: t.kind})));
   $("#target").value = lib.target; document.body.dataset.local = lib.target === "local" ? "1" : "";
   list(); if (lib.error) say(lib.error);
+  homeFolder = lib.home;
+  if (lib.unset && !setupShown) { setupShown = true; $("#setup").showModal(); }   // açılışta bir kez
 }
+let setupShown = false, homeFolder = "";
+$("#setuplater").onclick = () => $("#setup").close();
+$("#setuppick").onclick = () => folders({path: homeFolder}, async folder => {
+  try { await api("/api/folder", {kind: "default", folder, name: ""}); }
+  catch (e) { $("#setupmsg").textContent = e.message; return; }
+  $("#setup").close(); await load(); say("Klasör ayarlandı: " + $("#path").textContent);
+});
 let wanted = 0;                                          // geç gelen eski yanıt yeni seçimin üstüne yazmasın
 // Kütüphanedeki parçanın alanları panelde düzenlenir; değişiklik varken başka parçaya geçmeden sorulur
 let editName = "";
@@ -563,6 +578,7 @@ function orderList(names) {                        // ▲▼ ile dağıtıcı ö
     li.append(el("span", n), up, down); return li; }));
   return list;
 }
+let localChange = null;                          // yazılan ama "Bu projede kullan" ile uygulanmamış proje klasörü
 function libraryRows(rows, paths) {               // "Kütüphane" sekmesi: dosya + iki klasör; varsayılan ve yerel ayrı gruplarda
   const field = (name, value, placeholder) => el("input", undefined, {name, value, placeholder});
   const file = field("library", paths.library, "…\\kutuphane.kicad_sym"), pretty = field("pretty_dir", paths.pretty_dir, "…\\kutuphane.pretty"),
@@ -582,6 +598,10 @@ function libraryRows(rows, paths) {               // "Kütüphane" sekmesi: dosy
     el("label", "3D model klasörü"), withBrowse(model), note("Değişiklikler \"Kaydet\" ile uygulanır."));
   const where = el("input", undefined, {placeholder: "klasör yolu"}), name = el("input", undefined, {placeholder: "kütüphane adı (boşsa klasör adı)"});
   const apply = el("button", "Bu projede kullan", {type: "button"}), drop = el("button", "Yerel klasörü bırak", {type: "button"});
+  localChange = null;
+  const pending = () => { localChange = where.value.trim() ? {kind: "local", folder: where.value, name: name.value} : null; };
+  where.oninput = pending;
+  name.oninput = () => { typed = !!name.value.trim(); pending(); };   // yazılırken gelen algılama yanıtı adı ezmesin
   apply.onclick = () => run("Klasör ayarlanıyor…", async () => {
     await api("/api/folder", {kind: "local", folder: where.value, name: name.value}); $("#prefs").close(); await load(); say("Klasör ayarlandı: " + $("#path").textContent); });
   drop.onclick = () => run("Yerel klasör bırakılıyor…", async () => { await api("/api/folder", {kind: "drop_local"}); $("#prefs").close(); await load(); say("Varsayılan kütüphane kullanılıyor."); });
@@ -603,7 +623,7 @@ function libraryRows(rows, paths) {               // "Kütüphane" sekmesi: dosy
       line("Sembol dosyası", r.library), line("Footprint klasörü", r.pretty), line("3D model klasörü", r.models));
   };
   const [local, localGrid] = group("Yerel proje kütüphanesi (isteğe bağlı)");
-  where.onchange = () => { typed = false; detect(); }; name.onchange = () => { typed = !!name.value.trim(); detect(); };
+  where.onchange = () => { typed = false; pending(); detect(); }; name.onchange = () => { typed = !!name.value.trim(); pending(); detect(); };
   local.insertBefore(note("Yalnız tek bir projeye özel ayrı bir kütüphane istiyorsan kullan."), localGrid);
   found.className = "hint wide"; buttons.classList.add("wide"); known.hidden = true;
   localGrid.append(el("label", "Proje klasörü"), withBrowse(where), el("label", "Kütüphane adı"), name, known, found, buttons);
@@ -646,7 +666,9 @@ $("#prefclose").onclick = () => $("#prefs").close();
 $("#prefform").onsubmit = e => { e.preventDefault(); run("Ayarlar kaydediliyor…", async () => {
   const values = {}; for (const i of $("#prefform").querySelectorAll("input[name], select[name]")) values[i.name] = i.type === "checkbox" ? i.checked : i.value;
   values.dist_order = [...$("#prefbody").querySelectorAll(".order li")].map(li => li.dataset.name);
-  await api("/api/settings", {values}); $("#prefs").close(); if (values.lang !== language) return location.reload();   // yeni dil baştan çizilir
+  await api("/api/settings", {values});
+  if (localChange) await api("/api/folder", localChange);       // Kaydet, yazılan proje klasörünü de uygular
+  $("#prefs").close(); if (values.lang !== language) return location.reload();   // yeni dil baştan çizilir
   $("#prefform").reset(); await load(); say("Ayarlar kaydedildi."); }); };
 let bom = null;
 const bomSay = t => $("#bommsg").textContent = t;
@@ -732,7 +754,7 @@ $("#bomstop").onclick = () => bomRun(async () => { await api("/api/bom/stop", {i
 $("#bomgo").onclick = () => bomRun(async () => {
   const id = bom.id, uploaded = bom.uploaded, body = {id, mpn: $("#bommpn").value, dk: $("#bomdk").value};
   const plan = await api("/api/bom/preview", body);
-  if (!confirm(`${plan.rows_found} parça aranacak (yaklaşık ${Math.ceil(plan.rows_found * 3 / 60)} dk). Sonuç ${uploaded ? "indirilebilir bir kopyaya" : "şu dosyaya (varsa üzerine) " + plan.output} yazılacak. Başlansın mı?`)) return;
+  if (!await askUser(`${plan.rows_found} parça aranacak (yaklaşık ${Math.ceil(plan.rows_found * 3 / 60)} dk). Sonuç ${uploaded ? "indirilebilir bir kopyaya" : "şu dosyaya (varsa üzerine) " + plan.output} yazılacak. Başlansın mı?`)) return;
   await api("/api/bom/run", body);
   bomBusy(true); $("#bomdl").hidden = true; $("#bombar").max = plan.rows_found; $("#bombar").value = 0;
   try {
@@ -762,12 +784,13 @@ function showModel() {                             // kaydederken indirme kapal�
 $("#model").onclick = () => run("İndirilecek dosyalar kontrol ediliyor…", async () => {
   if (!saved && found) {                            // kaydetmeden: indirilir, gösterilir; yazma 'Kaydet' ile
     say("İndiriliyor…"); const me = wanted, r = await api("/api/model_preview", {id: found.id}); if (me !== wanted) return;
+    symbol(r.symbol);
     if (r.footprint) footprint(r.footprint);
     return say(`İndirildi (LCSC ${r.lcsc}): ${r.files.join(", ")}. Kaydedince kütüphaneye yazılır.`);
   }
   const name = saved, plan = await api("/api/model", {name});
   if (!plan.wanted.length) return say(plan.message || "İndirilecek eksik dosya yok.");
-  if (!confirm(`${name}: ${plan.wanted.join(", ")} indirilecek (LCSC ${plan.lcsc}). Devam edilsin mi?`)) return say("Vazgeçildi.");
+  if (!await askUser(`${name}: ${plan.wanted.join(", ")} indirilecek (LCSC ${plan.lcsc}). Devam edilsin mi?`)) return say("Vazgeçildi.");
   say("İndiriliyor…"); const r = await api("/api/model", {name, confirm: true}); await select(name); say((r.report || []).join(" · ") || "İndirildi."); });
 let pickState = null;
 let pickedRef = null;                             // listeden seçilen satır yeniden listelenmez
@@ -866,7 +889,6 @@ async function startLanguage() {
       patterns.push([new RegExp("^" + tr.trim().split(/\{\d*\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.*?)") + "$"), out.trim()]);
   }
   patterns.sort((a, b) => b[0].source.length - a[0].source.length);      // en belirgin kalıp önce
-  const ask = window.confirm.bind(window); window.confirm = m => ask(translate(m));
   translateTree(document.body);
   new MutationObserver(list => {
     for (const m of list) if (!m.target.parentElement?.closest("#tree") && m.target.id !== "tree")
@@ -882,7 +904,7 @@ const notes = r => [...(r.notes || []), ...(r.warnings || []), r.message].filter
 const shown = v => Array.isArray(v) ? v.map(shown).join("; ") : v && typeof v === "object" ? Object.values(v).map(shown).filter(x => x !== "" && x != null).join(" · ") : v;
 async function twoStep(op, extra, question) {        // önce plan, onaylanınca yaz
   const plan = await lib(op, extra);
-  if (!confirm(question(plan))) { say("Vazgeçildi; hiçbir şey yazılmadı."); return null; }
+  if (!await askUser(question(plan))) { say("Vazgeçildi; hiçbir şey yazılmadı."); return null; }
   say("Yazılıyor…"); return lib(op, {...extra, confirm: true});
 }
 async function after(name) { await load(); if (name) await select(name); }
@@ -1007,6 +1029,7 @@ async function fpShow(name, fresh) {
   const body = fpBody(); if (fresh) delete body.drawings;
   const r = await api("/api/fp/show", body); if (name !== fpName) return;
   fpData = r; if (fresh) $("#fpdrawings").checked = r.drawings;
+  $("#fpbeforecap").textContent = fpData.original ? "Asıl (indirilen)" : "Şimdiki";
   [...$("#fpnames").children].forEach(li => li.classList.toggle("sel", li.title === name));
   fpMark(name, r.issues);
   $("#fptitle").textContent = `${name}  (${fpList.names.indexOf(name) + 1}/${fpList.names.length})`;
@@ -1016,7 +1039,6 @@ async function fpShow(name, fresh) {
     for (const box of $("#fpflags").querySelectorAll("input")) box.checked = r.file_attr.includes(box.value);
   }
   $("#fpfileattr").textContent = "Dosyada: " + (r.file_attr.join(" ") || "yok");
-  if (!$("#fplayer").options.length) $("#fplayer").replaceChildren(...r.copy_layers.map(l => el("option", l, {value: l})));
   $("#fpshiftrow").hidden = !r.shift; $("#fpshifttext").textContent = r.shift ? ` (${r.shift})` : "";
   $("#fpsave").disabled = !r.changed; $("#fpundo").disabled = !r.can_undo;
   const at = fpList.names.indexOf(name); $("#fpprev").disabled = at <= 0; $("#fpskip").disabled = at < 0 || at >= fpList.names.length - 1;
@@ -1114,7 +1136,7 @@ function fpDelete() {
 function fpCopy() {
   const from = [...fpSel.before]; if (!from.length) return $("#fpmsg").textContent = "Önce soldaki çizimden şekil seç.";
   const edit = fpEdit(), group = Math.max(0, ...edit.copies.map(c => c.group)) + 1;
-  edit.copies = [...edit.copies, ...from.map(src => ({src, layer: $("#fplayer").value, group, dx: 0, dy: 0, scale: 1, angle: 0}))];
+  edit.copies = [...edit.copies, ...from.map(src => ({src, layer: "F.SilkS", group, dx: 0, dy: 0, scale: 1, angle: 0}))];
   fpNoSel(); fpSel.group = group; $("#fpsize").value = 1; $("#fpangle").value = 0; fpRedo();
 }
 function fpChangeSize() {                          // seçili işaretin boyu/açısı ya da seçili kopyanın ölçeği/açısı
@@ -1150,14 +1172,14 @@ $("#fpdlg").addEventListener("keydown", e => {
 $("#fpfit").onclick = () => { fpZoom = null; fpPaint(); };
 $("#fpafter").ondblclick = e => { if (!fpData) return; const i = fpMarkAt(fpPoint(e)); if (i >= 0) { fpNoSel(); fpSel.mark = i; fpPaint(); fpChangeLayers(); } };
 $("#fplayerbtn").onclick = fpChangeLayers;
-$("#fpdel").onclick = fpDelete; $("#fpcopy").onclick = fpCopy;
+$("#fpdel").onclick = fpDelete;
 $("#fpreset").onclick = () => { delete fpEdits[fpName]; fpNoSel(); fpRedo(); };
 $("#fpsize").onchange = $("#fpangle").onchange = fpChangeSize;
 $("#fpwrl").onclick = () => fpRun(async () => {
   const r = await api("/api/fp/wrl", {}), say2 = t => $("#fpmsg").textContent = t;
   if (!r.todo.length) return say2("Tüm STEP modellerinin WRL dosyası mevcut.");
   if (!r.cli) return say2("kicad-cli bulunamadı; WRL üretilemiyor.");
-  if (!confirm(`${r.todo.length} STEP modelinden WRL üretilsin mi? Dosyalar STEP'lerin yanına eklenir.`)) return;
+  if (!await askUser(`${r.todo.length} STEP modelinden WRL üretilsin mi? Dosyalar STEP'lerin yanına eklenir.`)) return;
   const failed = [];
   for (const [i, step] of r.todo.entries()) {
     if (!$("#fpdlg").open) return;                  // pencere kapatıldı: kalanlar üretilmez
@@ -1174,7 +1196,7 @@ $("#review").onclick = () => run("Footprint listesi okunuyor…", async () => {
   const FLAGS = ["Yalnız kartta (şemada yok)", "Konum dosyasına alma", "BOM'a alma", "Courtyard zorunluluğu yok", "Dizilmeyecek (DNP)"];
   $("#fpflags").replaceChildren(...fpList.flags.map((f, i) => { const l = el("label"), box = el("input", undefined, {type: "checkbox", value: f}); box.onchange = fpAttr; l.append(box, el("span", " " + (FLAGS[i] || f))); return l; }));
   fpIssues = {}; $("#fpq").value = ""; $("#fponly").checked = false;
-  $("#fpnames").replaceChildren(...fpList.names.map(n => el("li", n, {title: n, tabIndex: 0})));
+  $("#fpnames").replaceChildren(...fpList.names.map(fpItem));
   $("#fpdlg").showModal();
   fpFilter(); if (!fpList.names.length) return $("#fpmsg").textContent = "Footprint bulunamadı.";
   const want = saved ? String((partFields || {}).Footprint || "").split(":").pop().trim().toLocaleLowerCase("tr") : "";   // açık parçanın footprint'i ile açılır
@@ -1183,6 +1205,26 @@ $("#review").onclick = () => run("Footprint listesi okunuyor…", async () => {
   [...$("#fpnames").children].find(li => li.title === first)?.scrollIntoView({block: "nearest"});
   await fpCheckAll();
 });
+function fpItem(name) {                           // listede ad ve üzerine gelince ✕
+  const li = el("li", undefined, {title: name, tabIndex: 0});
+  li.append(el("span", name, {class: "name"}), el("button", "✕", {type: "button", class: "del", title: "Footprint'i sil", "aria-label": "Footprint'i sil"}));
+  return li;
+}
+async function fpDelete(name) {                   // önce plan ve onay; silinen dosya yedek dosyasında kalır
+  const plan = await api("/api/fp/delete", {name});
+  const used = plan.used_by.length ? "\nBu footprint'i kullanan semboller: " + plan.used_by.join(", ") : "";
+  if (!await askUser(`"${name}" footprint'i silinecek (yedeği: ${plan.backup}).${used}\nSilinsin mi?`)) return;
+  await api("/api/fp/delete", {name, confirm: true});
+  const at = fpList.names.indexOf(name);
+  fpList.names.splice(at, 1); delete fpEdits[name]; delete fpIssues[name];
+  [...$("#fpnames").children].find(li => li.title === name)?.remove();
+  fpFilter();
+  if (name === fpName) {
+    fpName = ""; fpData = null; fpNoSel(); $("#fpbefore").replaceChildren(); $("#fpafter").replaceChildren();
+    if (fpList.names.length) await fpShow(fpList.names[Math.min(at, fpList.names.length - 1)], true);
+  }
+  $("#fpmsg").textContent = "Silindi: " + name;
+}
 const fpWrlButton = async () => $("#fpwrl").hidden = !(await api("/api/fp/wrl", {})).todo.length;   // yalnız eksik WRL varsa
 async function fpCheckAll(force) {
   const list = fpList;                            // diğerlerinin durum rengi arkada dolar
@@ -1194,15 +1236,15 @@ async function fpCheckAll(force) {
   await fpWrlButton();                             // analizden sonra: dosyalar ikinci kez okunmaz
 }
 $("#fpagain").onclick = () => fpRun(async () => {                // dosyalar dışarıda (KiCad) değiştiyse: hepsi baştan okunur
-  if (Object.values(fpEdits).some(e => e.marks || e.attr || e.deleted.length || e.copies.length) && !confirm("Kaydedilmemiş elle düzenlemeler atılacak. Devam edilsin mi?")) return;
+  if (Object.values(fpEdits).some(e => e.marks || e.attr || e.deleted.length || e.copies.length) && !await askUser("Kaydedilmemiş elle düzenlemeler atılacak. Devam edilsin mi?")) return;
   fpEdits = {}; fpNoSel();
   const keep = fpName; fpList = await api("/api/fp/list", {}); fpIssues = {};
-  $("#fpnames").replaceChildren(...fpList.names.map(n => el("li", n, {title: n, tabIndex: 0})));
+  $("#fpnames").replaceChildren(...fpList.names.map(fpItem));
   fpFilter(); if (!fpList.names.length) return $("#fpmsg").textContent = "Footprint bulunamadı.";
   await fpCheckAll(true);
   await fpShow(fpList.names.includes(keep) ? keep : fpList.names[0], true);
 });
-$("#fpnames").onclick = e => { const li = e.target.closest("li"); if (li) fpRun(() => fpShow(li.title, true)); };
+$("#fpnames").onclick = e => { const li = e.target.closest("li"); if (li) fpRun(() => e.target.closest(".del") ? fpDelete(li.title) : fpShow(li.title, true)); };
 $("#fpnames").onkeydown = e => {
   const li = e.target.closest("li"), to = li && ({ArrowDown: li.nextElementSibling, ArrowUp: li.previousElementSibling}[e.key]);
   if (to) { e.preventDefault(); to.focus(); fpRun(() => fpShow(to.title, true)); }
@@ -1226,7 +1268,7 @@ $("#bomlib").onclick = () => bomRun(async () => {
   bomSay("BOM inceleniyor…");
   const body = {id: bom && bom.id, mpn: $("#bommpn").value, dk: $("#bomdk").value};
   const p = await api("/api/bom/libplan", body);
-  if (!confirm(`${p.unique_parts} parça bulundu, ${p.already_in_library} tanesi zaten var. ${p.this_call_would_process} parça "${p.library}" kütüphanesine eklenecek. Başlansın mı?`)) return bomSay("Vazgeçildi.");
+  if (!await askUser(`${p.unique_parts} parça bulundu, ${p.already_in_library} tanesi zaten var. ${p.this_call_would_process} parça "${p.library}" kütüphanesine eklenecek. Başlansın mı?`)) return bomSay("Vazgeçildi.");
   await api("/api/bom/librun", body); $("#bom").close();
   const stop = cancelButton(() => { stop.disabled = true; api("/api/bom/libstop", {}); });
   let r;

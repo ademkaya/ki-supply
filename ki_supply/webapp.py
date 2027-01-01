@@ -11,6 +11,7 @@ import json
 import os
 import secrets
 import shutil
+import socketserver
 import sys
 import threading
 import time
@@ -58,7 +59,9 @@ def library(cfg):
                         if props.get(f) is not None and str(props[f][2]).strip()), "")
             parts.append({"name": str(sym[1]), "mpn": mpn})
     return {"library": path, "parts": sorted(parts, key=lambda p: p["name"].lower()), "targets": targets,
-            "target": "local" if info["kind"] == "yerel" else "default", "error": info["error"]}
+            "target": "local" if info["kind"] == "yerel" else "default", "error": info["error"],
+            "home": os.path.expanduser("~"),                 # ilk kurulum penceresi klasör seçmeye buradan başlar
+            "unset": info["kind"] != "yerel" and not (base.get("library") or "").strip()}
 
 
 def set_target(cfg, kind):
@@ -195,6 +198,10 @@ class Server(ThreadingHTTPServer):
         webbrowsers.open_with(webbrowsers.saved(cfg) or self.link_browser, url)
         return {"ok": True}
 
+    def server_bind(self):                      # HTTPServer burada socket.getfqdn() çağırır; macOS'ta yarım dakikadan fazla sürebiliyor
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
     @property
     def url(self):
         return f"http://127.0.0.1:{self.server_port}/?t={self.token}"
@@ -261,13 +268,18 @@ class Server(ThreadingHTTPServer):
             if not files:
                 raise service.ServiceError(ee.get("reason") or f"EasyEDA'da {lcsc} için çizim yok.")
             drawing = ee.get("fp") and _footprint(dict(cfg, pretty_dir=os.path.dirname(ee["fp"])), ee["fp_name"])
+            gfx = ee.get("gfx")                             # indirilen sembol çizimi kaydetmeden de gösterilir
+            shapes = symbol_preview.shapes(gfx["subs"]) if gfx else []
+            have = os.path.join((cfg.get("pretty_dir") or "").strip(), ee.get("fp_name", "") + ".kicad_mod")
+            if ee.get("fp") and os.path.isfile(have) and core.original_footprint(have) is None:
+                core.keep_original_footprint(ee["fp"], have)     # parça zaten kayıtlıysa asıl çizim kaydetmeden gelir
             _drop_files(entry)                              # önceki indirme
             res["_easyeda"], held = {"lcsc": lcsc, "dir": tmp, "ee": ee}, True     # kayıt aynı dosyaları kullanır
         finally:
             if tmp and not held:
                 shutil.rmtree(tmp, ignore_errors=True)
         entry.update(res=res, model=True)
-        return {"lcsc": lcsc, "files": files, "footprint": drawing or None}
+        return {"lcsc": lcsc, "files": files, "symbol": shapes, "footprint": drawing or None}
 
     def save(self, cfg, key, duplicate="skip", name=""):
         if duplicate not in ("skip", "new_name", "overwrite"):
@@ -333,6 +345,11 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/favicon.ico":                 # sekme simgesi: uygulama simgesi
             with open(os.path.join(os.path.dirname(PAGE), "favicon.ico"), "rb") as f:
                 return self._send(200, f.read(), "image/x-icon")
+        if url.path == "/bom-help":                    # BOM biçimi açıklaması: seçili dilde (yoksa İngilizce)
+            lang = str(core.load_config().get("lang") or "en")
+            lang = lang if lang in ("tr", "en", "de") else "en"
+            with open(os.path.join(os.path.dirname(PAGE), f"bom-help.{lang}.html"), "rb") as f:
+                return self._send(200, f.read(), "text/html; charset=utf-8")
         if url.path == "/api/i18n":
             return self._api(lambda cfg: webdata.translations(core.load_config()))
         if url.path == "/api/settings":
@@ -445,9 +462,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._api(lambda cfg: webfootprint.check(_effective()[0], body))
         if self.path == "/api/fp/show":
             return self._api(lambda cfg: webfootprint.show(_effective()[0], body, COLORS, self.server.originals))
-        if self.path in ("/api/fp/save", "/api/fp/undo"):
+        if self.path in ("/api/fp/save", "/api/fp/undo", "/api/fp/delete"):
             def change(cfg):
-                fn = webfootprint.save if self.path.endswith("save") else webfootprint.undo
+                fn = getattr(webfootprint, self.path.rsplit("/", 1)[1])
                 with self.server.write_lock:
                     return fn(_effective()[0], body, self.server.originals)
             return self._api(change)
@@ -515,6 +532,12 @@ def _watch(server):
         return
 
 
+def _add_shortcut():
+    path = ops.first_run_shortcut()
+    if path:
+        print("Program kısayolu eklendi:", path)
+
+
 def main(argv=None):
     from .emit import safe_streams
     safe_streams()                                      # yönlendirilmiş çıktıda Türkçe harf yazdırmak çökertmesin
@@ -546,6 +569,7 @@ def main(argv=None):
             return
         print("ki-supply web arayüzü:", url)
         print("Kapatmak için Ctrl+C.")
+        threading.Thread(target=_add_shortcut, daemon=True).start()     # ilk açılışta; PowerShell yavaş, arayüz beklemez
         webbrowsers.open_url(url)
         threading.Thread(target=_watch, args=(server,), daemon=True).start()
         server.serve_forever()

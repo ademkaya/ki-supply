@@ -274,7 +274,7 @@ MESSAGE_ROWS = [
     ("boş (dk_id, dk_secret); bu distribütör atlanır", "empty (dk_id, dk_secret); this distributor is skipped", "leer (dk_id, dk_secret); dieser Distributor wird übersprungen"),
     ("açık (anahtar gerekmez)", "on (no key needed)", "an (kein Schlüssel nötig)"), ("kapalı", "off", "aus"),
     ("yüklü değil ({})", "not installed ({})", "nicht installiert ({})"),
-    ("arayüz için", "for the desktop app", "für die App"), ("BOM dosyaları için", "for BOM files", "für BOM-Dateien"),
+    ("seçim pencereleri için", "for the chooser windows", "für die Auswahlfenster"), ("BOM dosyaları için", "for BOM files", "für BOM-Dateien"),
     ("parça resimleri için", "for part images", "für Teilebilder"), ("EasyEDA footprint/3D indirme için", "for EasyEDA footprint/3D download", "für den EasyEDA-Footprint-/3D-Download"),
     ("courtyard önerileri için", "for courtyard suggestions", "für Courtyard-Vorschläge"), ("MCP sunucusu için", "for the MCP server", "für den MCP-Server"),
     ("ki-supply kayıtlı", "ki-supply is registered", "ki-supply ist eingetragen"),

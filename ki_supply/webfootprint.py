@@ -149,12 +149,14 @@ def _change(text, r, body):
                                         bool(r.get("draw_why")) if drawings is None else bool(drawings))
 
 
-def _edit(text, r, body):
-    """Seçenekler ve elle yapılanlar uygulanır. Dönüş: (yeni metin, işaretler, sonrası şekilleri, kopyaların noktaları)."""
+def _edit(text, r, body, source=None):
+    """source: kopyalanan şekillerin alındığı (solda görünen) metin; yoksa dosyanın kendisi.
+    Seçenekler ve elle yapılanlar uygulanır. Dönüş: (yeni metin, işaretler, sonrası şekilleri, kopyaların noktaları)."""
     if body.get("shift") is not False and r.get("shift"):
         text, r = r["shift"]["text"], r["shift"]["r"]
     new = _change(text, r, body)
-    before = core.selectable_shapes(text)
+    source = source or text
+    before = core.selectable_shapes(source)
     after = core.selectable_shapes(core.strip_marks(new))
     keys = {core.shape_key(after[i]) for i in body.get("deleted") or [] if 0 <= int(i) < len(after)}
     out = core.delete_shapes(new, keys)
@@ -170,7 +172,7 @@ def _edit(text, r, body):
                 int(c.get("angle") or 0), *centre)
         copies[cid], moves[cid], sources[cid] = c["layer"], move, int(c["src"])
         points.append(core.move_points(before[int(c["src"])]["pts"], move))
-    out = core.copy_shapes(out, text, copies, moves, sources)
+    out = core.copy_shapes(out, source, copies, moves, sources)
     marks = body.get("marks")
     if marks is None:
         marks = core.read_marks(text)
@@ -224,6 +226,37 @@ def wrl(cfg, body):
     return {"written": target}
 
 
+def delete(cfg, body, originals):
+    """Listedeki ✕: onaysız çağrı yalnız planı döndürür. Silmeden önce dosya klasörün yedek dosyasına alınır."""
+    folder, name = _folder(cfg), str(body.get("name") or "")
+    if name not in core.list_footprints(folder):
+        raise service.ServiceError("Footprint bulunamadı: " + name)
+    path = os.path.join(folder, name + ".kicad_mod")
+    if core.is_kicad_file(path):
+        raise service.ServiceError(core.KICAD_LOCKED)
+    if body.get("confirm") is not True:
+        return {"deleted": False, "used_by": _users(cfg, name), "backup": core._fp_backups(path)[0]}
+    backup = core.backup_footprint(path)
+    os.remove(path)
+    try:
+        os.remove(core._original_path(path))                   # saklanan asıl çizim yeni bir aynı adlı parçaya kalmasın
+    except OSError:
+        pass
+    originals.pop(path, None)
+    SPENT.discard(path)
+    return {"deleted": True, "backup": backup}
+
+
+def _users(cfg, name):
+    """Sembol kütüphanesinde bu footprint'i kullanan semboller (onay sorusunda gösterilir)."""
+    try:
+        with open((cfg.get("library") or "").strip(), encoding="utf-8") as f:
+            symbols = core.top_symbols(core.parse_sexpr(f.read()))
+        return [str(s[1]) for s in symbols if service._prop_text(core._prop_nodes(s), "Footprint").split(":")[-1] == name]
+    except Exception:  # noqa  (kütüphane yok ya da okunamıyor: silme yine sorulur)
+        return []
+
+
 def _view(text, new=False):
     view = core.footprint_view(text, new)
     points = [p for poly in view["polys"] for p in poly[0]] + [p for line in view["lines"] for p in line[:2]]
@@ -250,7 +283,9 @@ def can_undo(path, originals):
 
 def show(cfg, body, colors, originals=None):
     _path, text, r = _analyze(cfg, str(body.get("name") or ""))
-    new, marks, after, points = _edit(text, r, body)
+    original = core.original_footprint(_path)
+    left = original or text
+    new, marks, after, points = _edit(text, r, body, left)
     shape = lambda sh: {"pts": sh["pts"], "layer": sh["layer"]}                      # noqa: E731
     shift = r.get("shift")
     return {"issues": core.footprint_issues(r), "changed": new != text, "drawings": bool(r.get("draw_why")),
@@ -258,15 +293,15 @@ def show(cfg, body, colors, originals=None):
             "chosen_attr": r["attr_new"].split() if r.get("attr_new") else r["geo"]["attr"] or [],
             "after_issues": core.footprint_issues(r if new == text else core.analyze_footprint_text(new, _folder(cfg), str(body.get("name")), _paths(cfg))),
             "shift": f"{shift['dx']:+.2f} / {shift['dy']:+.2f} mm" if shift else "",
-            "can_undo": can_undo(_path, originals if originals is not None else {}), "colors": colors, "before": _view(text), "after": _view(new, True),
-            "before_shapes": [shape(x) for x in core.selectable_shapes(text)], "after_shapes": [shape(x) for x in after],
+            "can_undo": can_undo(_path, originals if originals is not None else {}), "colors": colors, "before": _view(left), "after": _view(new, True), "original": original is not None,
+            "before_shapes": [shape(x) for x in core.selectable_shapes(left)], "after_shapes": [shape(x) for x in after],
             "marks": marks, "mark_points": [core.mark_polygon(m) for m in marks], "copy_points": points,
             "copy_layers": list(core.COPY_LAYERS)}
 
 
 def save(cfg, body, originals):
     path, text, r = _analyze(cfg, str(body.get("name") or ""))
-    new = _edit(text, r, body)[0]
+    new = _edit(text, r, body, core.original_footprint(path))[0]
     if new == text:
         return {"written": False}
     if core.is_kicad_file(path):
