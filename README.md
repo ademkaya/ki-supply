@@ -85,7 +85,7 @@ If you already have Python 3.10 or newer: `pip install ki-supply`, preferably in
 
 ### Menu or desktop shortcut
 
-`uv`, `pipx` and `pip` don't add a shortcut. To add one (Linux: application menu, Windows: desktop), run `ki-supply-cli shortcut` in a terminal where `ki-supply` is found.
+The first time `ki-supply` starts, it adds a shortcut with the program icon (Linux: application menu, Windows: desktop). If you delete it, it isn't added again; run `ki-supply-cli shortcut` to get it back. The MSI makes its own shortcuts.
 
 ## Start
 

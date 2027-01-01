@@ -1317,28 +1317,74 @@ def check_update(cfg):
     return o
 
 
-@lenient
-def create_shortcut(cfg, name="ki-supply", args="", cli=False, print_only=False):
-    exe_name = "ki-supply-cli" if cli else "ki-supply"
-    target = shutil.which(exe_name) or (sys.executable if getattr(sys, "frozen", False) else "")
-    if not target:
-        raise ServiceError(f"'{exe_name}' komutu PATH'te bulunamadı; paketi kurduğunuz ortamdan çalıştırın.")
-    name = "".join(ch for ch in str(name) if ch not in '\\/:*?"<>|').strip() or "ki-supply"
+def _own_program(exe_name):
+    """Çalışmakta olan programın yolu: PATH'te olmasa da bulunur (pipx'in ilk kurulumunda ~/.local/bin PATH'te olmayabiliyor)."""
+    if getattr(sys, "frozen", False):
+        return sys.executable
+    run = Path(sys.argv[0] if sys.argv else "")
+    for cand in (run, run.with_name(run.name + ".exe")):
+        if cand.name.lower() in (exe_name, exe_name + ".exe") and cand.is_file():
+            return os.path.abspath(cand)
+    return ""
+
+
+def _linux_icon():
+    """Simge kullanıcı klasörüne kopyalanır: paket güncellenince ya da taşınınca menüdeki simge kaybolmaz."""
+    dst = Path.home() / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps" / "ki-supply.svg"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(Path(__file__).parent / "web" / "ki-supply.svg", dst)
+    return str(dst)
+
+
+def _write_shortcut(name, target, args, cli, print_only=False):
     if sys.platform.startswith("win"):
-        script = windows_shortcut_script(name, target, args, cli)
+        script = windows_shortcut_script(name, target, args, cli, str(Path(__file__).parent / "web" / "favicon.ico"))
         if print_only:
             return {"platform": "windows", "powershell": script}
         r = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True)
         if r.returncode:
             raise ServiceError("Kısayol oluşturulamadı: " + (r.stderr.strip() or "PowerShell hatası"))
         return {"shortcut": r.stdout.strip(), "target": target, "arguments": args}
-    entry = linux_desktop_entry(name, target, args, cli)
     dst = Path.home() / ".local" / "share" / "applications" / (name.replace(" ", "-") + ".desktop")
     if print_only:
-        return {"platform": "linux", "file": str(dst), "content": entry}
+        return {"platform": "linux", "file": str(dst), "content": linux_desktop_entry(name, target, args, cli)}
+    entry = linux_desktop_entry(name, target, args, cli, _linux_icon())
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(entry, encoding="utf-8")
     return {"shortcut": str(dst), "target": target, "arguments": args}
+
+
+def first_run_shortcut():
+    """Arayüz ilk kez açılırken kısayolu bir kez ekler (pip/pipx/uv kurulum sırasında kod çalıştırmaz). Kullanıcı silerse geri
+    gelmez. MSI kendi kısayolunu kurar; ayrı ayar klasörü (--config-dir, deneme) ve macOS dışarıda. Hata programı durdurmaz.
+    Dönüş: kısayolun yolu ya da None."""
+    try:
+        windows = sys.platform.startswith("win")
+        if os.environ.get("KI_SUPPLY_CONFIG_DIR") or not (windows or sys.platform.startswith("linux")):
+            return None
+        if windows and getattr(sys, "frozen", False):
+            return None
+        target = _own_program("ki-supply")
+        done = Path(core.CONFIG_PATH).with_name("shortcut_added")
+        if not target or done.exists():
+            return None
+        path = _write_shortcut("ki-supply", target, "", False)["shortcut"]
+        done.parent.mkdir(parents=True, exist_ok=True)
+        done.write_text(path + "\n", encoding="utf-8")
+        return path
+    except Exception as e:  # noqa  (kısayol yan iştir)
+        core.log_error("Kısayol eklenemedi: " + repr(e))
+        return None
+
+
+@lenient
+def create_shortcut(cfg, name="ki-supply", args="", cli=False, print_only=False):
+    exe_name = "ki-supply-cli" if cli else "ki-supply"
+    target = shutil.which(exe_name) or _own_program(exe_name)
+    if not target:
+        raise ServiceError(f"'{exe_name}' komutu PATH'te bulunamadı; paketi kurduğunuz ortamdan çalıştırın.")
+    name = "".join(ch for ch in str(name) if ch not in '\\/:*?"<>|').strip() or "ki-supply"
+    return _write_shortcut(name, target, args, cli, print_only)
 
 
 @lenient
@@ -1493,7 +1539,7 @@ def _symbol_count(p):
         return None
 
 
-def windows_shortcut_script(name, target, arguments, cli):
+def windows_shortcut_script(name, target, arguments, cli, icon=""):
     """PowerShell betiği: masaüstüne .lnk oluşturur (--cli: pencere açık kalsın diye cmd /k)."""
     def q(x):
         return x.replace("'", "''")
@@ -1503,14 +1549,15 @@ def windows_shortcut_script(name, target, arguments, cli):
         tgt, arg = target, arguments
     return ("$d=[Environment]::GetFolderPath('Desktop'); "
             f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d '{q(name)}.lnk')); "
-            f"$s.TargetPath='{q(tgt)}'; $s.Arguments='{q(arg)}'; $s.WorkingDirectory=$env:USERPROFILE; $s.Save(); "
+            f"$s.TargetPath='{q(tgt)}'; $s.Arguments='{q(arg)}'; $s.WorkingDirectory=$env:USERPROFILE; "
+            + (f"$s.IconLocation='{q(icon)}'; " if icon else "") + "$s.Save(); "
             "Write-Output (Join-Path $d '" + q(name) + ".lnk')")
 
 
-def linux_desktop_entry(name, target, arguments, cli):
+def linux_desktop_entry(name, target, arguments, cli, icon=""):
     exec_line = f'"{target}" {arguments}'.strip()
     return ("[Desktop Entry]\nType=Application\n" f"Name={name}\nExec={exec_line}\n"
-            f"Terminal={'true' if cli else 'false'}\nCategories=Electronics;Engineering;\n")
+            f"Terminal={'true' if cli else 'false'}\nCategories=Electronics;Engineering;\n" + (f"Icon={icon}\n" if icon else ""))
 
 
 def latest_pypi_version():

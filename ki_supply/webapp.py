@@ -524,6 +524,12 @@ def _watch(server):
         return
 
 
+def _add_shortcut():
+    path = ops.first_run_shortcut()
+    if path:
+        print("Program kısayolu eklendi:", path)
+
+
 def main(argv=None):
     from .emit import safe_streams
     safe_streams()                                      # yönlendirilmiş çıktıda Türkçe harf yazdırmak çökertmesin
@@ -555,6 +561,7 @@ def main(argv=None):
             return
         print("ki-supply web arayüzü:", url)
         print("Kapatmak için Ctrl+C.")
+        threading.Thread(target=_add_shortcut, daemon=True).start()     # ilk açılışta; PowerShell yavaş, arayüz beklemez
         webbrowsers.open_url(url)
         threading.Thread(target=_watch, args=(server,), daemon=True).start()
         server.serve_forever()
