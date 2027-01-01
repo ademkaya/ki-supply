@@ -1337,7 +1337,7 @@ def _linux_icon():
 
 
 def _write_shortcut(name, target, args, cli, print_only=False):
-    label = "Ki-supply" if name == "ki-supply" else name      # menüde görünen ad; dosya adı küçük harfli kalır
+    label = "Ki-Supply" if name == "ki-supply" else name      # menüde görünen ad; dosya adı küçük harfli kalır
     if sys.platform.startswith("win"):
         script = windows_shortcut_script(label, target, args, cli, str(Path(__file__).parent / "web" / "favicon.ico"))
         if print_only:

@@ -72,6 +72,6 @@ def test_the_menu_shows_the_name_with_a_capital_letter():
     from ki_supply import core, ops
     entry = ops._write_shortcut("ki-supply", "/x/ki-supply", "", False, print_only=True)
     if entry["platform"] == "linux":
-        assert "\nName=Ki-supply\n" in entry["content"] and entry["file"].endswith("ki-supply.desktop")
+        assert "\nName=Ki-Supply\n" in entry["content"] and entry["file"].endswith("ki-supply.desktop")
     wxs = (Path(core.__file__).parent.parent / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
-    assert wxs.count('Name="Ki-supply" Description=') == 2
+    assert wxs.count('Name="Ki-Supply" Description=') == 2
