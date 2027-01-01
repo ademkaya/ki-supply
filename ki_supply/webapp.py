@@ -185,6 +185,7 @@ class Server(ThreadingHTTPServer):
         self.write_lock = threading.Lock()
         self.boms = webbom.Boms()
         self.presence = webpresence.Presence()        # açık tarayıcı sayfaları: hepsi kapanınca program kapanır
+        self.alive_slots = threading.BoundedSemaphore(3)   # tarayıcı sunucu başına en çok 6 bağlantı açar
         self.update = webupdate.Update(self.write_lock)
         self.originals = {}                                    # footprint: oturumdaki ilk hâller (geri al)
         self.link_browser = None                # yalnız pencere modunda: dış bağlantıların açılacağı tarayıcı
@@ -337,6 +338,32 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {"error": "Bulunamadı; yeniden ara."})
         self._send(200, out)
 
+    def _alive(self, page):
+        """Sayfa açık kaldıkça süren yanıt. Sekme ya da tarayıcı nasıl kapanırsa kapansın bağlantı kopar ve yazma hata verir;
+        sunucu kapanınca da sayfa akışın bittiğini görür. Kapanış bildirimine güvenilmez: tarayıcı onu göndermeyebiliyor."""
+        if not self._allowed():
+            return self._send(403, {"error": "İzin yok."})
+        slots, presence = self.server.alive_slots, self.server.presence
+        if not page or not slots.acquire(blocking=False):
+            self.send_response(204)                    # fazladan sekmeler düzenli ping ile izlenir
+            self.end_headers()
+            return
+        try:
+            self.close_connection = True
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            while True:
+                presence.ping(page)
+                self.wfile.write(b".\n")
+                self.wfile.flush()
+                time.sleep(1)
+        except OSError:                                # sayfa gitti
+            presence.closed(page)
+        finally:
+            slots.release()
+
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
         if url.path == "/":
@@ -381,6 +408,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(400, {"error": "Geçersiz sayfa bildirimi."})
             getattr(self.server.presence, {"open": "opened", "ping": "ping", "close": "closed"}[op])(page)
             return self._send(200, {"ok": True})
+        if self.path == "/api/alive":
+            return self._alive(str(body.get("id") or "")[:64])
         if self.path == "/api/search":
             def search(cfg):
                 cfg, query = _effective()[0], str(body.get("query") or "")

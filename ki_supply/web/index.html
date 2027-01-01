@@ -224,6 +224,17 @@ function serverGone() {
                           "ki-supply has closed. You can close this tab; starting the program again opens a new one.";
   document.documentElement.appendChild(note);
 }
+async function holdOpen() {                        // sunucuyla açık duran bağlantı: biri kapanınca öteki hemen anlar
+  try {
+    const r = await fetch("/api/alive", {method: "POST", headers: {"X-Token": token, "Content-Type": "application/json"}, body: JSON.stringify({id: pageId})});
+    if (r.status !== 200) return;
+    const reader = r.body.getReader();
+    while (!(await reader.read()).done);
+  } catch (e) { /* bağlantı koptu: aşağıda denetlenir */ }
+  try { await fetch("/", {cache: "no-store"}); setTimeout(holdOpen, 1000); }
+  catch (e) { failed = 1; serverGone(); }
+}
+holdOpen();
 page({op: "open"}); setInterval(() => page({op: "ping"}), 20000);     // sunucu açık sayfaları izler: hepsi kapanınca program da kapanır
 document.addEventListener("visibilitychange", () => { if (!document.hidden) page({op: "ping"}); });
 addEventListener("pagehide", () => page({op: "close"}));
