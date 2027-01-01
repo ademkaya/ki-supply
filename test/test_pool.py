@@ -25,27 +25,6 @@ def test_one_worker_means_no_processes(monkeypatch):
     assert pool.workers() == 1 and pool.get() is None and core._union_parallel(_faces(3)) is None
 
 
-def test_footprint_checker_checks_a_folder_in_parallel(tmp_path, monkeypatch):
-    import time
-    from ki_supply import gui_footprint
-    d = tmp_path / "x.pretty"
-    d.mkdir()
-    names = [f"f{i}" for i in range(8)]
-    for n in names:
-        (d / f"{n}.kicad_mod").write_text(f'(footprint "{n}" (layer "F.Cu")\n  (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu")))\n',
-                                          encoding="utf-8")
-    monkeypatch.setenv("KI_SUPPLY_WORKERS", "2")
-    paths = {"model_dir": "", "model_var": "", "project_root": ""}
-    local = []
-    try:
-        checker = gui_footprint.FootprintChecker(names, lambda n: local.append(n) or core.analyze_footprint_file(str(d), n, paths), (str(d), paths))
-        checker.thread.join(90)
-        assert not checker.thread.is_alive() and sorted(checker.results) == names
-        assert local == ["f0"] and all(isinstance(v, tuple) and v[3]["status"] == "yok" for v in checker.results.values())
-    finally:
-        pool.shutdown()
-
-
 def test_worker_processes_never_write_to_stdout(tmp_path):
     """MCP stdio bağlantısı alt işlemin tek bir çıktı satırıyla bozulur."""
     import os
@@ -65,24 +44,6 @@ def test_worker_processes_never_write_to_stdout(tmp_path):
 def test_numpy_thread_buffers_are_limited():
     import os
     assert os.environ["OPENBLAS_NUM_THREADS"] == "1"
-
-
-def test_only_the_images_of_the_part_on_screen_are_kept(env):
-    import tkinter as tk
-
-    import pytest
-    from ki_supply import gui
-    try:
-        root = tk.Tk()
-    except tk.TclError:
-        pytest.skip("ekran yok")
-    root.withdraw()
-    app = gui.App(root)
-    app._img_shown = {"u1": object(), "u2": object()}
-    app.set_part_image(("u2", "u3", "LCSC"), load=False)
-    kept = list(app._img_shown)
-    root.destroy()
-    assert kept == ["u2"] and not hasattr(gui, "IMAGE_CACHE")
 
 
 def test_image_is_offered_before_the_other_distributors_are_queried():
@@ -106,3 +67,20 @@ def test_image_is_offered_before_the_other_distributors_are_queried():
     api.on_primary = lambda res: order.append(("resim", res["mpn"]))
     core.search_part(api, "ABC1", "Otomatik", lambda *a: 0, lambda s: None, primary_order=["Mouser", "LCSC"])
     assert order.index(("resim", "ABC1")) < order.index("lcsc") and order[0] == "mouser"
+
+
+def test_footprint_review_checks_a_folder_in_parallel(tmp_path, monkeypatch):
+    from ki_supply import webfootprint
+    d = tmp_path / "x.pretty"
+    d.mkdir()
+    names = [f"f{i}" for i in range(8)]
+    for n in names:
+        (d / f"{n}.kicad_mod").write_text(f'(footprint "{n}" (layer "F.Cu")\n  (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu")))\n',
+                                          encoding="utf-8")
+    monkeypatch.setenv("KI_SUPPLY_WORKERS", "2")
+    webfootprint.forget()
+    try:
+        out = webfootprint.check({"pretty_dir": str(d)}, {"names": names})
+        assert sorted(out["issues"]) == names and not any("okunamad" in str(v) for v in out["issues"].values())
+    finally:
+        pool.shutdown()

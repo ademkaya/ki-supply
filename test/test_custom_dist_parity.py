@@ -1,9 +1,8 @@
-"""Özel dağıtıcı ekle/kaldır web dışında da: CLI (--custom), MCP (custom=true), masaüstü kütüphane gezgini."""
+"""Özel dağıtıcı ekle/kaldır web dışında da: CLI (--custom), MCP (custom=true)."""
 
-from ki_supply import browser, cli, server
+from ki_supply import cli, server
 
 from test_custom_dist import extra
-from test_gui_browser import _browser, gb  # noqa: F401
 from test_server import _call
 from test_weblib import make
 
@@ -35,21 +34,4 @@ def test_mcp_adds_and_removes(env):
     _call(mcp, "add_distributor", args)
     assert extra(path) == [("Robotistan", "RB-1", "P1")]
     _call(mcp, "remove_distributor", {"symbol": "P1", "distributor": "Robotistan", "library": path})
-    assert extra(path)[0][1] == ""
-
-
-def test_library_browser_adds_lists_and_removes(gb, env, monkeypatch):
-    path = make(env)
-    b, _ = _browser(gb, env)
-    b.refresh()
-    b.tree.selection.return_value = ("0",)
-    b._ask_custom = lambda: ("Robotistan", "RB-1")
-    monkeypatch.setattr(gb.messagebox, "askyesno", lambda *a, **k: True)
-    b.add_custom_distributor()
-    assert extra(path) == [("Robotistan", "RB-1", "P1")]
-    b.refresh()
-    assert ("Robotistan", "Robotistan") in browser.filled_distributors(b.shown[0])
-    assert browser.filter_rows(b.rows, "rb-1")
-    b._ask = lambda title, values, ask_text: ("Robotistan", "")
-    b.remove_distributor()
     assert extra(path)[0][1] == ""

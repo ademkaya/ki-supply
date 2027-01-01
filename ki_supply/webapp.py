@@ -270,6 +270,9 @@ class Server(ThreadingHTTPServer):
             drawing = ee.get("fp") and _footprint(dict(cfg, pretty_dir=os.path.dirname(ee["fp"])), ee["fp_name"])
             gfx = ee.get("gfx")                             # indirilen sembol çizimi kaydetmeden de gösterilir
             shapes = symbol_preview.shapes(gfx["subs"]) if gfx else []
+            have = os.path.join((cfg.get("pretty_dir") or "").strip(), ee.get("fp_name", "") + ".kicad_mod")
+            if ee.get("fp") and os.path.isfile(have) and core.original_footprint(have) is None:
+                core.keep_original_footprint(ee["fp"], have)     # parça zaten kayıtlıysa asıl çizim kaydetmeden gelir
             _drop_files(entry)                              # önceki indirme
             res["_easyeda"], held = {"lcsc": lcsc, "dir": tmp, "ee": ee}, True     # kayıt aynı dosyaları kullanır
         finally:

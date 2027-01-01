@@ -67,3 +67,15 @@ def test_without_a_kept_download_the_left_side_is_the_current_file(srv, env, mon
 def test_the_left_caption_says_which_drawing_it_is():
     page = (Path(core.__file__).parent / "web" / "index.html").read_text(encoding="utf-8")
     assert 'id="fpbeforecap"' in page and 'fpData.original ? "Asıl (indirilen)" : "Şimdiki"' in page
+
+
+def test_download_model_brings_the_original_for_a_part_saved_earlier(srv, env, monkeypatch):
+    save_part(srv, monkeypatch)
+    import shutil
+    shutil.rmtree(Path(env["pretty_dir"]) / core.ORIGINALS_DIR)          # eski sürümle kaydedilmiş parça
+    saved(env).write_text(REDRAWN, encoding="utf-8")
+    found = call(srv, "/api/search", {"query": "C25804"})[1]
+    status, out = call(srv, "/api/model_preview", {"id": found["id"]})
+    assert status == 200, out
+    assert core.original_footprint(str(saved(env))) == ORIGINAL          # kaydetmeye gerek yok
+    assert saved(env).read_text(encoding="utf-8") == REDRAWN             # kütüphanedeki footprint değişmez

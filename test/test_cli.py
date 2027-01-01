@@ -453,16 +453,6 @@ def test_help_groups_early_help_with_lang_and_colors(capsys, monkeypatch):
     assert cli.use_color() is False                                                      # pytest'te çıktı terminal değil
 
 
-def test_gui_window_title_uses_new_name_and_real_version():
-    import re
-    from pathlib import Path
-    src = (Path(__file__).resolve().parent.parent / "ki_supply" / "gui.py").read_text(encoding="utf-8")
-    assert 'r.title(tr("ki-supply Kütüphane Yöneticisi") + " " + __version__)' in src and "V7.11\"" not in src.split("def _build_ui")[1][:400]
-    from ki_supply import translate
-    row = next(r for r in translate.I18N_ROWS if r[0] == "ki-supply Kütüphane Yöneticisi")
-    assert "Library Manager" in row[1] and "Bibliotheksverwaltung" in row[2]
-
-
 def test_default_folder_view_for_old_settings_with_separate_footprint_folder(env, tmp_path, capsys):
     cfg = core.load_config()                                        # eski ayar: sembol bir klasörde, footprint ve 3D başka yerde
     o = json.loads(run(capsys, "get-default-library-path")[1])
@@ -780,7 +770,6 @@ def test_get_lists_drawing_footprint_and_model_with_numbers_26_to_28(fakecli, ca
     assert "[?]" in render.render("get", {"symbol": "S", "library": "L", "fields": {}, "files": {
         "drawing": {"number": 26, "exists": True}, "footprint": {"number": 27, "exists": None, "reference": "a:B", "file": "", "note": "başka kütüphane"},
         "model": {"number": 28, "exists": None, "reference": "", "file": "", "note": ""}}}, "tr")
-
 
 
 def test_output_is_framed_in_white_only_on_a_terminal_and_can_be_switched_off(fakecli, capsys, monkeypatch):
@@ -1382,7 +1371,6 @@ def test_add_from_memory_writes_into_id_selected_or_new_with_confirmation(fakecl
     assert code == 0 and "Vazgeçildi" in out and state.load_part("PART007", max_age=None)
 
 
-
 def _fake_res(mpn):
     from conftest import fake_lcsc_result
     res = fake_lcsc_result()
@@ -1514,23 +1502,6 @@ def test_configure_esc_does_not_save(env, monkeypatch, capsys):
     assert cli.main(["configure"]) == 0 and core.load_config().get("currency") == before
 
 
-def test_model_status_lines_for_gui_panel(tmp_path):
-    """GUI'deki model durum paneli: sembol çizimi / footprint / 3D, CLI get ile aynı kurallar (ops.model_files)."""
-    from ki_supply import gui, ops
-    pretty = tmp_path / "lib.pretty"
-    pretty.mkdir()
-    (pretty / "C_0805.kicad_mod").write_text('(footprint "C_0805" (model "${KIPRJMOD}/x.step"))', encoding="utf-8")
-    eff = {"library": str(tmp_path / "lib.kicad_sym"), "pretty_dir": str(pretty), "model_dir": str(tmp_path)}
-    lines = gui.model_status_lines(eff, "", "")
-    assert [l[2] for l in lines][:3] == ["[-] ad yok", "[-] alan boş", "[-] alan boş"]
-    lines = gui.model_status_lines(eff, "X", "lib:C_0805")
-    assert lines[0][0] == "info" and "kütüphanede yok" in lines[0][2]        # sembol henüz kütüphanede değil
-    assert lines[1][:2] == ("ok", "Footprint") and "C_0805.kicad_mod" in lines[1][2]
-    assert lines[2][0] == "err" and "[x]" in lines[2][2]                      # 3D dosyası yok
-    assert gui.model_status_lines(eff, "X", "")[1][0] == "err"                # footprint alanı boş
-    assert ops.model_files(eff, "X", "lib:C_0805")["footprint"]["exists"] is True
-
-
 def test_part_image_local_copy_saved_next_to_3d_models(tmp_path):
     """Parça resmi <model klasörü>/<sembol>.jpg olarak saklanır; sembol adındaki yasak karakterler değişir; yoksa None."""
     from PIL import Image
@@ -1554,16 +1525,6 @@ def test_part_info_text_saved_with_last_update_stamp(tmp_path):
     assert t.startswith("Son güncelleme: 2026-12-06 09:30") and t.endswith("Mouser stok 5")
     ops.save_part_info(d, "A/1", t, now=datetime.datetime(2030, 1, 1))              # kayıttan yüklenen metin: tarih değişmez
     assert ops.load_part_info(d, "A/1").startswith("Son güncelleme: 2026-12-06 09:30")
-
-
-def test_model_status_shows_staged_downloads_that_are_not_in_the_library_yet(tmp_path):
-    """'Model indir' yalnız indirir: kütüphanede olmayanlar 'staged' (indirildi, kaydedilince yazılır) görünür; kütüphanede olanlar 'ok' kalır."""
-    from ki_supply import gui
-    eff = {"library": str(tmp_path / "t.kicad_sym"), "pretty_dir": str(tmp_path / "t.pretty"), "model_dir": str(tmp_path / "m")}
-    lines = gui.model_status_lines(eff, "X", "", {"gfx": object(), "fp": "/tmp/a.kicad_mod", "model": "/tmp/a.step"})
-    assert [l[0] for l in lines[:3]] == ["staged", "staged", "staged"] and "Kütüphaneye kaydet" in lines[0][2]
-    assert [l[0] for l in gui.model_status_lines(eff, "X", "", {"fp": "/tmp/a.kicad_mod"})[:3]] == ["info", "staged", "err"]
-    assert gui.STATUS_ICONS["staged"][1] == "down"
 
 
 def test_only_two_libraries_are_ever_offered(env, tmp_path, monkeypatch):

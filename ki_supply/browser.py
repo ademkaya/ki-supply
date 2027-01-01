@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Kütüphane gezgini verisi (arayüzsüz, test edilebilir): kütüphanedeki her sembolün ID'si, numaraları, distribütör yuvaları
-ve dosya durumu. Arayüz (gui_browser.py) yalnız bu tabloyu gösterir; değişiklikler service işlevleriyle yapılır."""
+ve dosya durumu. Arayüz yalnız bu tabloyu gösterir; değişiklikler service işlevleriyle yapılır."""
 import os
 import re
 

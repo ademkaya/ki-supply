@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Giriş noktaları. `ki-supply` tarayıcı arayüzünü açar (--window: kendi penceresinde); masaüstü (tkinter) arayüzü açılmaz. --config-dir, çekirdek modül içe aktarılmadan önce işlenir (ayar yolları içe aktarmada belirlenir)."""
+"""Giriş noktaları. `ki-supply` tarayıcı arayüzünü açar (--window: kendi penceresinde). --config-dir, çekirdek modül içe aktarılmadan önce işlenir (ayar yolları içe aktarmada belirlenir)."""
 import os
 import sys
 

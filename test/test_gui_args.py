@@ -52,15 +52,3 @@ def test_overrides_apply_but_are_not_persisted(env, monkeypatch):
 def test_search_mode_menu_is_auto_plus_four_individual():
     assert core.SEARCH_MODES == ("Otomatik", "Yalnız Digi-Key", "Yalnız Mouser", "Yalnız Farnell", "Yalnız LCSC", "Yalnız TME")
     assert gui_args.parse(["--part", "NE555", "--mode", "only-lcsc"])[0].mode == "only-lcsc"
-
-
-def test_gui_independent_individual_search_and_model_button_source_level():
-    """GUI bu ortamda çalıştırılamaz (tkinter yok): kaynak düzeyinde. Bireysel arama LCSC'ye gitmez ve soru sormaz; 'Model indir' düğmesi var."""
-    import pathlib
-    src = (pathlib.Path(__file__).resolve().parent.parent / "ki_supply" / "gui.py").read_text(encoding="utf-8")
-    assert "def download_model" in src and "self.model_btn" in src and "def _model_ready" in src and "def _fill_lcsc_slot" in src
-    body = src[src.index("def _ask_files_after_pick"):src.index("def download_model")]
-    assert "askyesno" not in body and "self._files_choice = False" in body            # bireysel arama: soru yok, LCSC'ye gidilmez
-    assert "name_dist=None if only else name_source(self.cfg)" in src                  # ad için de başka distribütöre gidilmez
-    assert 'if not getattr(self, "_ask_files", False):' in src                         # dosya kutusu yalnız Otomatik aramada
-    assert "pick_lcsc(self.api.lcsc_search(mpn)" in src                                # LCSC kodu kurallı temin edilir (sessiz seçim yok)

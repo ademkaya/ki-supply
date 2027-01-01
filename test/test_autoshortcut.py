@@ -59,3 +59,9 @@ def test_the_windows_shortcut_gets_the_program_icon():
     script = ops.windows_shortcut_script("ki-supply", r"C:\a\ki-supply.exe", "", False, r"C:\b\favicon.ico")
     assert "IconLocation='C:\\b\\favicon.ico'" in script
     assert "IconLocation" not in ops.windows_shortcut_script("ki-supply", r"C:\a\ki-supply.exe", "", False)
+
+
+def test_the_linux_menu_entry_is_listed_under_development_like_the_eda_tools():
+    from ki_supply import ops
+    text = ops.linux_desktop_entry("ki-supply", "/x/ki-supply", "", False)
+    assert "\nCategories=Development;Science;Electronics;\n" in text

@@ -92,28 +92,3 @@ def test_a_throttle_wait_does_not_block_other_distributors():
     api._throttle("b", 1.0)
     assert time.perf_counter() - start < 0.3
     t.join()
-
-
-def test_list_view_opens_with_a_tme_key(env, monkeypatch):
-    """Gerileme (08.12.2026): Liste görünümü TME anahtarı varken KeyError: 'tme' veriyordu."""
-    tk = pytest.importorskip("tkinter")
-    from ki_supply import candidates, gui
-    try:
-        root = tk.Tk()
-    except tk.TclError:
-        pytest.skip("ekran yok")
-    root.withdraw()
-    app = gui.App(root)
-    app.cfg.update(tme_token="t", tme_secret="s")
-    app.api.cfg = app.cfg
-    assert "tme" in candidates.available_keys(app.api)
-    seen = []
-    monkeypatch.setattr(app, "run_on_main", lambda fn, *a: seen.append(a[0].key) and None)
-    app.open_last_list()
-    for _ in range(50):
-        root.update()
-        if seen:
-            break
-        time.sleep(0.02)
-    root.destroy()
-    assert seen

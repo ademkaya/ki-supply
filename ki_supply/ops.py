@@ -1557,7 +1557,7 @@ def windows_shortcut_script(name, target, arguments, cli, icon=""):
 def linux_desktop_entry(name, target, arguments, cli, icon=""):
     exec_line = f'"{target}" {arguments}'.strip()
     return ("[Desktop Entry]\nType=Application\n" f"Name={name}\nExec={exec_line}\n"
-            f"Terminal={'true' if cli else 'false'}\nCategories=Electronics;Engineering;\n" + (f"Icon={icon}\n" if icon else ""))
+            f"Terminal={'true' if cli else 'false'}\nCategories=Development;Science;Electronics;\n" + (f"Icon={icon}\n" if icon else ""))
 
 
 def latest_pypi_version():
