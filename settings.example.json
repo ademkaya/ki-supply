@@ -15,6 +15,6 @@
   "pretty_dir": "",
   "model_dir": "",
   "model_var": "",
-  "easyeda_enabled": true,
+  "easyeda_enabled": false,
   "dist_order": ["Mouser", "Digikey", "LCSC", "Farnell", "TME"]
 }
