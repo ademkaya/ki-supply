@@ -113,7 +113,9 @@ def save_part(mpn, res):
     import time
     os.makedirs(core.APP_DIR, exist_ok=True)
     parts = _load_parts()
-    parts[core.norm(mpn)] = {"mpn": mpn, "time": time.time(), "res": res}
+    newest = max((float(d.get("time", 0) or 0) for d in parts.values() if isinstance(d, dict)), default=0.0)
+    now = max(time.time(), newest + 1e-6)      # Windows'ta art arda iki kayıt aynı saati okuyabilir; sıra bozulmasın
+    parts[core.norm(mpn)] = {"mpn": mpn, "time": now, "res": res}
     keep = sorted(parts, key=lambda k: float(parts[k].get("time", 0)), reverse=True)[:STAGED_LIMIT]
     tmp = _part_path() + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:

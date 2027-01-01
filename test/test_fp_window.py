@@ -122,7 +122,8 @@ def test_save_writes_only_the_open_footprint_and_undo_restores(env, tmp_path, mo
             flag.invoke()
             assert buttons["Geri al"].instate(["!disabled"])
             app._fp_win["listbox"].selection_set("1")                         # a bekler, b'ye geç
-            root.update()
+            while finished.winfo_exists():                                    # seçim olayı işlenene kadar, tek tek: update()
+                root.tk.dooneevent()                                          # macOS'ta olay kuyruğu boşalmadığı için dönmüyor
         else:
             assert read("a") == text
             buttons["İşlemi bitir"].invoke()                                  # çıkışta bekleyen a yazılır; b'ye dokunulmadı
