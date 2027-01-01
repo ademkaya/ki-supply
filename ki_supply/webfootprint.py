@@ -146,7 +146,7 @@ def _change(text, r, body):
         kind = body["kind"] if body["kind"] in core.ATTR_TYPES else ""
         attr = core.compose_attr(kind, [f for f in body.get("flags") or [] if f in core.ATTR_FLAG_NAMES], r["geo"]["attr"] or [])
     return core.apply_footprint_changes(text, r, density if density in core.DENSITY_KEYS else None, attr,
-                                        bool(r.get("draw_why")) if drawings is None else bool(drawings))
+                                        bool(drawings))
 
 
 def _edit(text, r, body, source=None):
