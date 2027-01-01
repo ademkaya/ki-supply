@@ -3,10 +3,10 @@
 bağımsız değişkenleri alıp çıktıyı biçimler (menü, renk, gösterge, soru gibi ekran işleri CLI'da kalır).
 Her işlev `cfg` ile başlar (MCP korumasının uyumu için) ve düz bir sözlük döndürür. Yazan işlevler onay istemez;
 `dry_run=True` yalnız önizler."""
-import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -777,7 +777,7 @@ def search(cfg, text, distributor=None, more=False, refresh=False, lcsc=None):
             return _with_redirect(_warn_inexact(o, text, one), redirect)
         last = {"query": text, "source": cand["source"] or last.get("source", ""), "items": items,
                 "list_id": (last.get("list_id") if offset and last.get("list_id") else
-                            hashlib.sha1(f"{text}|{cand['source']}|{time.time()}".encode("utf-8")).hexdigest()[:6]),
+                            secrets.token_hex(3)),      # saatten üretilmez: Windows'ta iki arama aynı anı gösterebilir
                 "saved_at": time.time(), "v": LIST_CACHE_VERSION,
                 "total": cand["total"] or (last.get("total", len(items)) if same else len(items)), "has_more": cand["has_more"],
                 "distributor": dkey, "pages": (int(last.get("pages") or 1) + 1) if lcsc_list and offset else 1}

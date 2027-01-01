@@ -33,6 +33,9 @@ try:
 except BaseException as e:
     note("easyeda", repr(e), False)
 
+if os.name == "nt":                          # ilk açılıştaki 'hangi tarayıcı' penceresine başsız makinede yanıt verilemez
+    from ki_supply import webbrowsers
+    webbrowsers.remember(webbrowsers.DEFAULT)
 log = tempfile.mktemp()
 with open(log, "w") as f:
     p = subprocess.Popen([shutil.which("ki-supply")], stdout=f, stderr=f, env=dict(os.environ, BROWSER="true", PYTHONUNBUFFERED="1"))
