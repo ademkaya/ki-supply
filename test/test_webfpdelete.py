@@ -34,7 +34,7 @@ def test_confirmed_delete_removes_only_that_file_and_keeps_a_backup(srv, env):
     assert not (pretty / "A.kicad_mod").exists() and (pretty / "B.kicad_mod").exists()
     assert core.original_footprint(str(pretty / "A.kicad_mod")) is None
     with zipfile.ZipFile(out["backup"]) as z:
-        assert z.read("A.kicad_mod").decode() == FP.format("A")
+        assert z.read("A.kicad_mod").decode().replace("\r\n", "\n") == FP.format("A")      # Windows dosyayı CRLF yazar
     assert call(srv, "/api/fp/list", {})[1]["names"] == ["B"]
 
 
