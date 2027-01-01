@@ -177,6 +177,7 @@ dialog pre{height:auto;max-height:50vh}dialog .row{display:flex;gap:8px;justify-
 <p id="fpmsg"></p>
 <div class="fpbuttons"><button type="button" id="fpwrl" hidden>WRL üret</button><span class="spacer"></span><button type="button" id="fpundo" disabled>Geri al</button><button type="button" id="fpsave" class="primary">Kaydet</button><button type="button" id="fpprev">Önceki</button><button type="button" id="fpskip">Sonraki</button><button type="button" id="fpclose">Kapat</button></div>
 </div></div></dialog>
+<dialog id="confirmdlg"><form method="dialog"><p id="confirmtext" style="white-space:pre-line"></p><div class="row"><button value="ok" class="primary" autofocus>Tamam</button><button value="no">Vazgeç</button></div></form></dialog>
 <dialog id="report"><h3 id="reptitle"></h3><pre id="repbody"></pre><div class="row"><button type="button" id="repclose">Kapat</button></div></dialog>
 <dialog id="pick"><h3>Parça seç</h3><p id="pickwhy"></p><div id="picklist"></div>
 <div class="live"><button type="button" id="pickmore">Daha fazla</button><span>Başka dağıtıcıda ara:</span><span id="pickdist"></span></div>
@@ -194,6 +195,10 @@ let parts = [], found = null;
 function el(tag, text, attrs = {}) {                 // veri her zaman metin olarak konur, HTML olarak yorumlanmaz
   const e = document.createElement(tag); if (text !== undefined) e.textContent = text;
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e;
+}
+function askUser(text) {                           // tarayıcının onay kutusu yerine: tarayıcı onu "bir daha sorma" ile kalıcı "hayır" yapabiliyor
+  const d = $("#confirmdlg"); $("#confirmtext").textContent = translate(text); d.returnValue = ""; d.showModal();
+  return new Promise(done => d.addEventListener("close", () => done(d.returnValue === "ok"), {once: true}));
 }
 async function api(path, body) {
   const r = await fetch(path, {method: body ? "POST" : "GET", headers: {"X-Token": token, "Content-Type": "application/json"},
@@ -749,7 +754,7 @@ $("#bomstop").onclick = () => bomRun(async () => { await api("/api/bom/stop", {i
 $("#bomgo").onclick = () => bomRun(async () => {
   const id = bom.id, uploaded = bom.uploaded, body = {id, mpn: $("#bommpn").value, dk: $("#bomdk").value};
   const plan = await api("/api/bom/preview", body);
-  if (!confirm(`${plan.rows_found} parça aranacak (yaklaşık ${Math.ceil(plan.rows_found * 3 / 60)} dk). Sonuç ${uploaded ? "indirilebilir bir kopyaya" : "şu dosyaya (varsa üzerine) " + plan.output} yazılacak. Başlansın mı?`)) return;
+  if (!await askUser(`${plan.rows_found} parça aranacak (yaklaşık ${Math.ceil(plan.rows_found * 3 / 60)} dk). Sonuç ${uploaded ? "indirilebilir bir kopyaya" : "şu dosyaya (varsa üzerine) " + plan.output} yazılacak. Başlansın mı?`)) return;
   await api("/api/bom/run", body);
   bomBusy(true); $("#bomdl").hidden = true; $("#bombar").max = plan.rows_found; $("#bombar").value = 0;
   try {
@@ -785,7 +790,7 @@ $("#model").onclick = () => run("İndirilecek dosyalar kontrol ediliyor…", asy
   }
   const name = saved, plan = await api("/api/model", {name});
   if (!plan.wanted.length) return say(plan.message || "İndirilecek eksik dosya yok.");
-  if (!confirm(`${name}: ${plan.wanted.join(", ")} indirilecek (LCSC ${plan.lcsc}). Devam edilsin mi?`)) return say("Vazgeçildi.");
+  if (!await askUser(`${name}: ${plan.wanted.join(", ")} indirilecek (LCSC ${plan.lcsc}). Devam edilsin mi?`)) return say("Vazgeçildi.");
   say("İndiriliyor…"); const r = await api("/api/model", {name, confirm: true}); await select(name); say((r.report || []).join(" · ") || "İndirildi."); });
 let pickState = null;
 let pickedRef = null;                             // listeden seçilen satır yeniden listelenmez
@@ -884,7 +889,6 @@ async function startLanguage() {
       patterns.push([new RegExp("^" + tr.trim().split(/\{\d*\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.*?)") + "$"), out.trim()]);
   }
   patterns.sort((a, b) => b[0].source.length - a[0].source.length);      // en belirgin kalıp önce
-  const ask = window.confirm.bind(window); window.confirm = m => ask(translate(m));
   translateTree(document.body);
   new MutationObserver(list => {
     for (const m of list) if (!m.target.parentElement?.closest("#tree") && m.target.id !== "tree")
@@ -900,7 +904,7 @@ const notes = r => [...(r.notes || []), ...(r.warnings || []), r.message].filter
 const shown = v => Array.isArray(v) ? v.map(shown).join("; ") : v && typeof v === "object" ? Object.values(v).map(shown).filter(x => x !== "" && x != null).join(" · ") : v;
 async function twoStep(op, extra, question) {        // önce plan, onaylanınca yaz
   const plan = await lib(op, extra);
-  if (!confirm(question(plan))) { say("Vazgeçildi; hiçbir şey yazılmadı."); return null; }
+  if (!await askUser(question(plan))) { say("Vazgeçildi; hiçbir şey yazılmadı."); return null; }
   say("Yazılıyor…"); return lib(op, {...extra, confirm: true});
 }
 async function after(name) { await load(); if (name) await select(name); }
@@ -1175,7 +1179,7 @@ $("#fpwrl").onclick = () => fpRun(async () => {
   const r = await api("/api/fp/wrl", {}), say2 = t => $("#fpmsg").textContent = t;
   if (!r.todo.length) return say2("Tüm STEP modellerinin WRL dosyası mevcut.");
   if (!r.cli) return say2("kicad-cli bulunamadı; WRL üretilemiyor.");
-  if (!confirm(`${r.todo.length} STEP modelinden WRL üretilsin mi? Dosyalar STEP'lerin yanına eklenir.`)) return;
+  if (!await askUser(`${r.todo.length} STEP modelinden WRL üretilsin mi? Dosyalar STEP'lerin yanına eklenir.`)) return;
   const failed = [];
   for (const [i, step] of r.todo.entries()) {
     if (!$("#fpdlg").open) return;                  // pencere kapatıldı: kalanlar üretilmez
@@ -1212,7 +1216,7 @@ async function fpCheckAll(force) {
   await fpWrlButton();                             // analizden sonra: dosyalar ikinci kez okunmaz
 }
 $("#fpagain").onclick = () => fpRun(async () => {                // dosyalar dışarıda (KiCad) değiştiyse: hepsi baştan okunur
-  if (Object.values(fpEdits).some(e => e.marks || e.attr || e.deleted.length || e.copies.length) && !confirm("Kaydedilmemiş elle düzenlemeler atılacak. Devam edilsin mi?")) return;
+  if (Object.values(fpEdits).some(e => e.marks || e.attr || e.deleted.length || e.copies.length) && !await askUser("Kaydedilmemiş elle düzenlemeler atılacak. Devam edilsin mi?")) return;
   fpEdits = {}; fpNoSel();
   const keep = fpName; fpList = await api("/api/fp/list", {}); fpIssues = {};
   $("#fpnames").replaceChildren(...fpList.names.map(n => el("li", n, {title: n, tabIndex: 0})));
@@ -1244,7 +1248,7 @@ $("#bomlib").onclick = () => bomRun(async () => {
   bomSay("BOM inceleniyor…");
   const body = {id: bom && bom.id, mpn: $("#bommpn").value, dk: $("#bomdk").value};
   const p = await api("/api/bom/libplan", body);
-  if (!confirm(`${p.unique_parts} parça bulundu, ${p.already_in_library} tanesi zaten var. ${p.this_call_would_process} parça "${p.library}" kütüphanesine eklenecek. Başlansın mı?`)) return bomSay("Vazgeçildi.");
+  if (!await askUser(`${p.unique_parts} parça bulundu, ${p.already_in_library} tanesi zaten var. ${p.this_call_would_process} parça "${p.library}" kütüphanesine eklenecek. Başlansın mı?`)) return bomSay("Vazgeçildi.");
   await api("/api/bom/librun", body); $("#bom").close();
   const stop = cancelButton(() => { stop.disabled = true; api("/api/bom/libstop", {}); });
   let r;
