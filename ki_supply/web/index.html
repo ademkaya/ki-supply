@@ -1026,10 +1026,9 @@ function fpPaint() {                              // iki görünüm aynı ölçe
 async function fpShow(name, fresh) {
   if (name !== fpName) { fpNoSel(); fpZoom = null; }
   fpName = name;
-  if (fresh) $("#fpdrawings").checked = false;      // mevcut çizgiler yalnız kişi kutuyu işaretlerse yeniden çizilir
-  const body = fpBody();
+  const body = fpBody(); if (fresh) delete body.drawings;
   const r = await api("/api/fp/show", body); if (name !== fpName) return;
-  fpData = r;
+  fpData = r; if (fresh) $("#fpdrawings").checked = r.drawings;
   $("#fpbeforecap").textContent = fpData.original ? "Asıl (indirilen)" : "Şimdiki";
   [...$("#fpnames").children].forEach(li => li.classList.toggle("sel", li.title === name));
   fpMark(name, r.issues);
