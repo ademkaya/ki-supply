@@ -1337,8 +1337,9 @@ def _linux_icon():
 
 
 def _write_shortcut(name, target, args, cli, print_only=False):
+    label = "Ki-supply" if name == "ki-supply" else name      # menüde görünen ad; dosya adı küçük harfli kalır
     if sys.platform.startswith("win"):
-        script = windows_shortcut_script(name, target, args, cli, str(Path(__file__).parent / "web" / "favicon.ico"))
+        script = windows_shortcut_script(label, target, args, cli, str(Path(__file__).parent / "web" / "favicon.ico"))
         if print_only:
             return {"platform": "windows", "powershell": script}
         r = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True)
@@ -1347,8 +1348,8 @@ def _write_shortcut(name, target, args, cli, print_only=False):
         return {"shortcut": r.stdout.strip(), "target": target, "arguments": args}
     dst = Path.home() / ".local" / "share" / "applications" / (name.replace(" ", "-") + ".desktop")
     if print_only:
-        return {"platform": "linux", "file": str(dst), "content": linux_desktop_entry(name, target, args, cli)}
-    entry = linux_desktop_entry(name, target, args, cli, _linux_icon())
+        return {"platform": "linux", "file": str(dst), "content": linux_desktop_entry(label, target, args, cli)}
+    entry = linux_desktop_entry(label, target, args, cli, _linux_icon())
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(entry, encoding="utf-8")
     return {"shortcut": str(dst), "target": target, "arguments": args}

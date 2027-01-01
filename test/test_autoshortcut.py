@@ -65,3 +65,13 @@ def test_the_linux_menu_entry_is_listed_under_development_like_the_eda_tools():
     from ki_supply import ops
     text = ops.linux_desktop_entry("ki-supply", "/x/ki-supply", "", False)
     assert "\nCategories=Development;Science;Electronics;\n" in text
+
+
+def test_the_menu_shows_the_name_with_a_capital_letter():
+    from pathlib import Path
+    from ki_supply import core, ops
+    entry = ops._write_shortcut("ki-supply", "/x/ki-supply", "", False, print_only=True)
+    if entry["platform"] == "linux":
+        assert "\nName=Ki-supply\n" in entry["content"] and entry["file"].endswith("ki-supply.desktop")
+    wxs = (Path(core.__file__).parent.parent / "packaging" / "ki-supply.wxs").read_text(encoding="utf-8")
+    assert wxs.count('Name="Ki-supply" Description=') == 2
