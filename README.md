@@ -23,7 +23,7 @@ Every field of a part is editable in one place:
 
 ## Install
 
-You don't need to install Python yourself: choose one of the first two ways.
+You don't need to install Python yourself: the ready-made files include it, and uv downloads it if needed. Go to your system: [Windows](#windows) or [Linux](#linux).
 
 ### Minimum operating system
 
@@ -36,56 +36,129 @@ You don't need to install Python yourself: choose one of the first two ways.
 
 Windows 7 and 8 are not supported. The browser interface starts on macOS 15 and 26 (checked automatically), but no ready-made macOS file is provided.
 
-### Ready-made files (no Python, no terminal)
+## Windows
 
-Download from [Releases](https://github.com/ademkaya/ki-supply/releases):
+Choose **one** way.
 
-- **Windows:** `ki-supply-<version>-x64.msi` (no admin rights). It is unsigned: if SmartScreen warns, choose **More info**, then **Run anyway**.
-- **Linux:** `ki-supply-linux-x64`, `ki-supply-cli-linux-x64` and `ki-supply-mcp-linux-x64`. Make a file executable first: `chmod +x ki-supply-linux-x64`.
+### Windows: installer (no Python, no terminal)
 
-### uv (downloads Python if needed)
+- **Install:** download `ki-supply-<version>-x64.msi` from [Releases](https://github.com/ademkaya/ki-supply/releases) and run it (no admin rights). It is unsigned: if SmartScreen warns, choose **More info**, then **Run anyway**. It makes its own shortcuts.
+- **Update:** run the newer installer.
+- **Uninstall:** **Settings → Apps → Installed apps → ki-supply → Uninstall**.
 
-Install [uv](https://docs.astral.sh/uv/) once. Windows PowerShell:
+### Windows: uv
 
-```bash
+Install [uv](https://docs.astral.sh/uv/) once, in PowerShell:
+
+```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-Linux (if `curl` is missing: `sudo apt install curl`):
+Open a new terminal:
+
+```powershell
+uv tool install ki-supply
+uv tool update-shell
+```
+
+Open a new terminal again and run `ki-supply`.
+
+- **Update:** `uv tool upgrade ki-supply`
+- **Uninstall:** close ki-supply, then `uv tool uninstall ki-supply`, then [remove the shortcut](#windows-remove-shortcut-and-settings).
+
+### Windows: pip
+
+Only if you already have Python 3.10 or newer, preferably in a virtual environment.
+
+- **Install:** `pip install ki-supply`
+- **Update:** `pip install --upgrade ki-supply`
+- **Uninstall:** `pip uninstall ki-supply`, then [remove the shortcut](#windows-remove-shortcut-and-settings).
+
+### Windows: remove shortcut and settings
+
+The shortcut made by uv or pip stays after uninstalling:
+
+```powershell
+Remove-Item "$([Environment]::GetFolderPath('Desktop'))\ki-supply.lnk"
+```
+
+Optional and **not reversible**: this deletes your settings and API keys. Your libraries are not touched.
+
+```powershell
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\ki-supply"
+Remove-Item -Recurse "HKCU:\Software\ki-supply"
+```
+
+## Linux
+
+Choose **one** way.
+
+### Linux: pipx (uses the system Python)
+
+For Ubuntu 23.04 or newer and other Debian-based systems with Python 3.10 or newer.
+
+- **Install:**
+
+  ```bash
+  sudo apt install pipx
+  pipx ensurepath
+  ```
+
+  Open a new terminal, then `pipx install ki-supply` and run `ki-supply`. If the terminal says `ki-supply: command not found`, run `export PATH="$HOME/.local/bin:$PATH"` and check `pipx list`.
+- **Update:** `pipx upgrade ki-supply`
+- **Uninstall:** close ki-supply, then `pipx uninstall ki-supply`, then [remove the shortcut](#linux-remove-shortcut-and-settings).
+
+### Linux: uv (downloads Python if needed)
+
+Install [uv](https://docs.astral.sh/uv/) once (if `curl` is missing: `sudo apt install curl`):
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-Open a new terminal, then on both systems:
+Open a new terminal:
 
 ```bash
 uv tool install ki-supply
 uv tool update-shell
 ```
 
-Open a new terminal again and run `ki-supply`. Update with `uv tool upgrade ki-supply`.
+Open a new terminal again and run `ki-supply`.
 
-### pipx (Linux, uses the system Python)
+- **Update:** `uv tool upgrade ki-supply`
+- **Uninstall:** close ki-supply, then `uv tool uninstall ki-supply`, then [remove the shortcut](#linux-remove-shortcut-and-settings).
 
-For Ubuntu 23.04 or newer and other Debian-based systems with Python 3.10 or newer:
+### Linux: ready-made files (no Python)
+
+- **Install:** download `ki-supply-linux-x64` (and, if wanted, `ki-supply-cli-linux-x64`, `ki-supply-mcp-linux-x64`) from [Releases](https://github.com/ademkaya/ki-supply/releases). Make the file executable and run it: `chmod +x ki-supply-linux-x64`, then `./ki-supply-linux-x64`. Keep it in a fixed folder: the shortcut points to it.
+- **Update:** replace the file with the newer one.
+- **Uninstall:** delete the downloaded files, then [remove the shortcut](#linux-remove-shortcut-and-settings).
+
+### Linux: pip
+
+Only inside a virtual environment. If pip fails with `externally-managed-environment`, use pipx or uv.
+
+- **Install:** `pip install ki-supply`
+- **Update:** `pip install --upgrade ki-supply`
+- **Uninstall:** `pip uninstall ki-supply`, then [remove the shortcut](#linux-remove-shortcut-and-settings).
+
+### Linux: remove shortcut and settings
 
 ```bash
-sudo apt install pipx
-pipx ensurepath
+rm -f ~/.local/share/applications/ki-supply.desktop ~/.local/share/icons/hicolor/scalable/apps/ki-supply.svg
 ```
 
-Open a new terminal, then `pipx install ki-supply`. Update with `pipx upgrade ki-supply`.
+Optional and **not reversible**: this deletes your settings and API keys. Your libraries are not touched.
 
-If the terminal says `ki-supply: command not found`, run `export PATH="$HOME/.local/bin:$PATH"` and check `pipx list`.
+```bash
+rm -rf ~/.config/ki-supply
+```
 
-### pip
+## Shortcut
 
-If you already have Python 3.10 or newer: `pip install ki-supply`, preferably in a virtual environment. If it fails with `externally-managed-environment`, use uv or pipx.
+The first time `ki-supply` starts, it adds a shortcut with the program icon (Linux: application menu, under Development; Windows: desktop). If you delete it, or reinstall with your old settings, it isn't added again; run `ki-supply-cli shortcut` to get it back.
 
-### Menu or desktop shortcut
-
-The first time `ki-supply` starts, it adds a shortcut with the program icon (Linux: application menu, Windows: desktop). If you delete it, it isn't added again; run `ki-supply-cli shortcut` to get it back. The MSI makes its own shortcuts.
+If you connected an AI assistant, also remove the `ki-supply` entry from its MCP settings when you uninstall.
 
 ## Start
 
