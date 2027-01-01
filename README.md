@@ -27,7 +27,9 @@ Every field of a part is editable in one place:
 pip install ki-supply        # or: uv tool install ki-supply
 ```
 
-Python 3.10 or newer is required. Without Python, download from [Releases](https://github.com/ademkaya/ki-supply/releases):
+**Linux, from a clone:** `sh install.sh` installs for your user without `sudo`. If there is no usable Python, it asks before downloading one. Use it also when `pip` fails with `externally-managed-environment`.
+
+For `pip`, Python 3.10 or newer is required. Without Python, you can also download from [Releases](https://github.com/ademkaya/ki-supply/releases):
 
 - **Windows:** `ki-supply-<version>-x64.msi` (no admin rights). It is unsigned: if SmartScreen warns, choose **More info**, then **Run anyway**.
 - **Linux:** ready-made files `ki-supply-linux-x64`, `ki-supply-cli-linux-x64` and `ki-supply-mcp-linux-x64`.
