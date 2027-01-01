@@ -165,7 +165,7 @@ dialog pre{height:auto;max-height:50vh}dialog .row{display:flex;gap:8px;justify-
 <div class="fpmain">
 <div class="fphead"><b id="fptitle"></b><span id="fpissues"></span></div>
 <div class="fpviews">
-<figure><figcaption><span>Şimdiki</span></figcaption><svg id="fpbefore" tabindex="-1"></svg></figure>
+<figure><figcaption><span id="fpbeforecap">Şimdiki</span></figcaption><svg id="fpbefore" tabindex="-1"></svg></figure>
 <figure><figcaption><span>Öneri</span><span id="fpafterissues"></span><small>Tekerlek: yakınlaştır, sağ tuşla sürükle: kaydır</small></figcaption><svg id="fpafter" tabindex="-1"></svg></figure>
 <div class="fplegend"><b>Katmanlar</b><div id="fplayers"></div><button type="button" id="fpall">Hepsi</button><button type="button" id="fpnone">Hiçbiri</button><button type="button" id="fpfit">Sığdır</button></div></div>
 <div class="fprow" id="fpdensity"></div>
@@ -1025,6 +1025,7 @@ async function fpShow(name, fresh) {
   const body = fpBody(); if (fresh) delete body.drawings;
   const r = await api("/api/fp/show", body); if (name !== fpName) return;
   fpData = r; if (fresh) $("#fpdrawings").checked = r.drawings;
+  $("#fpbeforecap").textContent = fpData.original ? "Asıl (indirilen)" : "Şimdiki";
   [...$("#fpnames").children].forEach(li => li.classList.toggle("sel", li.title === name));
   fpMark(name, r.issues);
   $("#fptitle").textContent = `${name}  (${fpList.names.indexOf(name) + 1}/${fpList.names.length})`;

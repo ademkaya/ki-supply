@@ -1847,6 +1847,7 @@
     "The symbol library is not set yet; parts cannot be saved until it is.": "",
     "The symbol file, footprints and 3D models are kept in the folder you choose.": "",
     "Later": "",
-    "Choose folder": ""
+    "Choose folder": "",
+    "Original (downloaded)": ""
   }
 }

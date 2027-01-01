@@ -86,6 +86,7 @@ WEB_ROWS = [
     ('Sembol dosyası, footprint ve 3D modeller seçtiğin klasörde tutulur.', 'The symbol file, footprints and 3D models are kept in the folder you choose.', 'Symboldatei, Footprints und 3D-Modelle liegen im gewählten Ordner.'),
     ('Daha sonra', 'Later', 'Später'),
     ('Klasör seç', 'Choose folder', 'Ordner wählen'),
+    ('Asıl (indirilen)', 'Original (downloaded)', 'Original (heruntergeladen)'),
     ('Seç…', 'Choose…', 'Wählen…'),
     ('Klasör penceresi açık…', 'Folder dialog is open…', 'Ordnerdialog ist geöffnet…'),
     ('Ayarlar okunuyor…', 'Reading settings…', 'Einstellungen werden gelesen…'),
