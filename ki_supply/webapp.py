@@ -11,6 +11,7 @@ import json
 import os
 import secrets
 import shutil
+import socketserver
 import sys
 import threading
 import time
@@ -196,6 +197,10 @@ class Server(ThreadingHTTPServer):
             raise service.ServiceError("Yalnız web adresi açılabilir.")
         webbrowsers.open_with(webbrowsers.saved(cfg) or self.link_browser, url)
         return {"ok": True}
+
+    def server_bind(self):                      # HTTPServer burada socket.getfqdn() çağırır; macOS'ta yarım dakikadan fazla sürebiliyor
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     @property
     def url(self):
