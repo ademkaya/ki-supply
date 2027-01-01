@@ -417,9 +417,12 @@ def test_resolve_project_dir_rules(home, tmp_path):
         with pytest.raises(service.ServiceError):
             service.resolve_project_dir(bad)
     outside = tmp_path / "baska" / "x"                # kullanıcı klasörü dışı: sistem sürücüsü olmayan her yer serbest
-    if os.name == "nt":
-        with pytest.raises(service.ServiceError):     # Windows: sistem sürücüsünde kullanıcı klasörü dışı reddedilir
+    import sys
+    if os.name == "nt" or sys.platform == "darwin":   # Windows: sistem sürücüsü; macOS: geçici klasör /private altında (sistem)
+        with pytest.raises(service.ServiceError):
             service.resolve_project_dir(str(outside))
+        if sys.platform == "darwin":                  # harici disk serbest (yalnız yol denetlenir, bir şey yazılmaz)
+            assert str(service.resolve_project_dir("/Volumes/disk/x")) == "/Volumes/disk/x"
     else:
         assert service.resolve_project_dir(str(outside)) == outside.resolve()
         assert service.resolve_project_dir("Desktop/../../baska/x") == (home.parent / "baska" / "x").resolve()

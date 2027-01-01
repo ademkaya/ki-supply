@@ -20,7 +20,7 @@ def geos_files():
     libs, lic = [], None
     for f in files("shapely") or []:
         name = f.name.lower()
-        if "shapely.libs" in f.parts and ("geos" in name or name.startswith("msvcp140")):
+        if ("shapely.libs" in f.parts or ".dylibs" in f.parts) and ("geos" in name or name.startswith("msvcp140")):
             libs.append(str(f.locate()))
         elif f.name == "LICENSE_GEOS":
             lic = str(f.locate())
