@@ -1,5 +1,14 @@
 """Gerileme (07.12.2026): listeli inceleme penceresi kendi seçim olayı yüzünden sonsuza kadar yeniden kuruluyordu."""
+import _tkinter
+import time
 import pytest
+
+
+def pump_events(root, limit=0.5):
+    """root.update() gibi bekleyen olayları işler, ama en çok `limit` saniye: macOS'ta kuyruk boşalmadığında update() dönmüyor."""
+    end = time.monotonic() + limit
+    while root.tk.dooneevent(_tkinter.DONT_WAIT) and time.monotonic() < end:
+        pass
 
 
 def test_opening_the_review_window_does_not_jump_by_itself(env, monkeypatch):
@@ -19,7 +28,7 @@ def test_opening_the_review_window_does_not_jump_by_itself(env, monkeypatch):
 
     def wait(finished):
         for _ in range(20):
-            root.update()                                                     # bekleyen <<TreeviewSelect>> olayları işlensin
+            pump_events(root)                                                     # bekleyen <<TreeviewSelect>> olayları işlensin
         jumped.append(not finished.winfo_exists())
     monkeypatch.setattr(root, "wait_window", wait)
     out = app.footprint_change_dialog("a", text, r, [("a", False), ("b", False)], 0)
@@ -314,7 +323,7 @@ def test_folder_button_keeps_the_same_window_open(env, tmp_path, monkeypatch):
         if "İşlemi bitir" in buttons and "Kaydet" not in buttons:             # henüz denetleniyor
             real_wait(finished)
             return
-        root.update()
+        pump_events(root)
         seen.append((str(win["d"]), [win["listbox"].item(i, "text") for i in win["listbox"].get_children()]))
         if len(seen) == 1:
             win["folder"].invoke()                                            # boş klasör -> one
@@ -538,13 +547,13 @@ def test_copied_shapes_move_scale_and_rotate_as_a_group_in_the_window(env, monke
 
     def wait(_f):
         for _ in range(6):
-            root.update()
+            pump_events(root)
         body = app._fp_win["body"]
         left, right = [c for c in walk(body) if c.winfo_class() == "Canvas"]
         buttons = {str(c.cget("text")): c for c in walk(body) if c.winfo_class() == "TButton"}
         left.event_generate("<ButtonPress-1>", x=1, y=1)
         left.event_generate("<ButtonRelease-1>", x=left.winfo_width() - 1, y=left.winfo_height() - 1)
-        root.update()
+        pump_events(root)
         fields = [c for c in walk(body) if c.winfo_class() == "TEntry"][:3]
         assert all(f.winfo_manager() and f.instate(["disabled"]) for f in fields)     # görünür ama gri
         assert "Öneriye kopyala" not in buttons
@@ -562,13 +571,13 @@ def test_copied_shapes_move_scale_and_rotate_as_a_group_in_the_window(env, monke
         for _ in range(2):                                                    # sağ tık: kopyala, sonra yapıştır > Dwgs.User
             left.event_generate("<ButtonPress-3>", x=3, y=3)
             left.event_generate("<ButtonRelease-3>", x=3, y=3)
-            root.update()
+            pump_events(root)
         assert all(f.instate(["!disabled"]) for f in fields)
         gx, gy, pct = [c for c in walk(body) if c.winfo_class() == "TEntry"][:3]
         for entry, value in ((gx, "5"), (gy, "-4"), (pct, "50")):
             entry.delete(0, "end")
             entry.insert(0, value)
-        root.update()
+        pump_events(root)
         handle = [right.coords(i) for i in right.find_all() if right.type(i) == "rectangle" and right.itemcget(i, "fill") == "#000000"][-1]
         assert handle                                                       # köşe tutamacı çizildi
         buttons["Kaydet"].invoke()
@@ -611,20 +620,20 @@ def test_layer_legend_hides_only_the_view_and_is_remembered(env, monkeypatch):
 
     def wait(_f):
         for _ in range(6):
-            root.update()
+            pump_events(root)
         body = app._fp_win["body"]
         left = [c for c in walk(body) if c.winfo_class() == "Canvas"][0]
         box = {str(c.cget("text")): c for c in walk(body) if c.winfo_class() in ("TCheckbutton", "TButton")}
         red = lambda: sum(left.type(i) == "polygon" and left.itemcget(i, "fill") == "#c83c3c" for i in left.find_all())
         counts.append(red())
         box["Pad ve delikler"].invoke()
-        root.update()
+        pump_events(root)
         counts.append(red())
         left.event_generate("<ButtonPress-1>", x=1, y=1)
         box["F.SilkS"].invoke()                                               # gizli katman kutuyla da seçilemez
         left.event_generate("<ButtonPress-1>", x=1, y=1)
         left.event_generate("<ButtonRelease-1>", x=left.winfo_width() - 1, y=left.winfo_height() - 1)
-        root.update()
+        pump_events(root)
         counts.append(next(str(c.cget("text")) for c in walk(body) if c.winfo_class() == "TLabel" and "yapıştırıldı" in str(c.cget("text"))))
         box["Atla"].invoke()
     monkeypatch.setattr(root, "wait_window", wait)
@@ -656,7 +665,7 @@ def test_panning_and_zooming_do_not_rebuild_or_reread_the_footprint(env, monkeyp
 
     def wait(_f):
         for _ in range(8):
-            root.update()
+            pump_events(root)
         body = app._fp_win["body"]
         left = [c for c in walk(body) if c.winfo_class() == "Canvas"][0]
         for name in ("draw_preview", "set_marks", "selectable_shapes"):
@@ -667,7 +676,7 @@ def test_panning_and_zooming_do_not_rebuild_or_reread_the_footprint(env, monkeyp
         for i in range(1, 6):
             left.event_generate("<B3-Motion>", x=100 + 10 * i, y=100, state=1024)
             left.event_generate("<MouseWheel>", x=150, y=100, delta=120)
-        root.update()
+        pump_events(root)
         assert calls == [] and left.coords(left.find_all()[0]) != before       # öğeler taşındı, hiçbir şey yeniden okunmadı
         next(c for c in walk(body) if c.winfo_class() == "TButton" and str(c.cget("text")) == "Atla").invoke()
     monkeypatch.setattr(root, "wait_window", wait)
@@ -703,7 +712,7 @@ def test_remaining_issues_follow_the_choices_and_external_edits_are_noticed(env,
     def pump(seconds=1.5):
         end = time.time() + seconds
         while time.time() < end:
-            root.update()
+            pump_events(root)
             time.sleep(0.02)
 
     def wait(finished):
@@ -717,11 +726,11 @@ def test_remaining_issues_follow_the_choices_and_external_edits_are_noticed(env,
             after = [str(c.cget("text")) for c in walk(app._fp_win["body"]) if c.winfo_class() == "Label"]
             assert after.count("Courtyard yok") == 1                      # başlıkta var; önerilen courtyard ile öneride yok
             app._fp_win["listbox"].selection_set("1")
-            root.update()
+            pump_events(root)
         elif len(seen) == 2:
             (tmp_path / "a.kicad_mod").write_text(text.replace('"a"', '"a" (attr smd)'), encoding="utf-8")
             app._fp_win["listbox"].selection_set("0")                     # a'ya dön: dosya değişmiş
-            root.update()
+            pump_events(root)
         else:
             assert "Montaj türü eksik / yanlış" not in labels()
             buttons["İşlemi bitir"].invoke()
@@ -755,7 +764,7 @@ def test_right_drawing_shapes_are_selected_by_click_then_copied_or_deleted(env, 
 
     def wait(_f):
         for _ in range(8):
-            root.update()
+            pump_events(root)
         body = app._fp_win["body"]
         right = [c for c in walk(body) if c.winfo_class() == "Canvas"][1]
         circle = next(right.coords(i) for i in right.find_all() if right.type(i) == "oval")
@@ -771,7 +780,7 @@ def test_right_drawing_shapes_are_selected_by_click_then_copied_or_deleted(env, 
         for _ in range(2):                                                    # sağ tık: önce Kopyala, sonra Sil
             right.event_generate("<ButtonPress-3>", x=x, y=y)
             right.event_generate("<ButtonRelease-3>", x=x, y=y)
-            root.update()
+            pump_events(root)
         next(c for c in walk(body) if c.winfo_class() == "TButton" and str(c.cget("text")) == "Kaydet").invoke()
     monkeypatch.setattr(root, "wait_window", wait)
     new = app.footprint_change_dialog("a", sample, r)
