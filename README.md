@@ -25,6 +25,17 @@ Every field of a part is editable in one place:
 
 You don't need to install Python yourself: choose one of the first two ways.
 
+### Minimum operating system
+
+| Way | Windows | Linux |
+| --- | --- | --- |
+| Ready-made files | Windows 10, 64-bit | x86_64 with glibc 2.35 (Ubuntu 22.04, Debian 12) |
+| uv | Windows 10 | Ubuntu 22.04 or Debian 12 recommended |
+| pipx | — | Ubuntu 23.04 or Debian 12 |
+| pip | Windows 10 | Any distribution with Python 3.10 |
+
+Windows 7 and 8 are not supported. macOS is not tested.
+
 ### Ready-made files (no Python, no terminal)
 
 Download from [Releases](https://github.com/ademkaya/ki-supply/releases):
@@ -69,8 +80,6 @@ Open a new terminal, then `pipx install ki-supply`. Update with `pipx upgrade ki
 ### pip
 
 If you already have Python 3.10 or newer: `pip install ki-supply`, preferably in a virtual environment. If it fails with `externally-managed-environment`, use uv or pipx.
-
-**From a clone (Linux):** `sh install.sh` installs for your user without `sudo` and asks before downloading anything.
 
 ## Start
 
