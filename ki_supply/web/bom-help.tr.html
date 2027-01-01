@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ki-supply · BOM dosyası nasıl olmalı</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#222;background:#fff}h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:1.5rem}pre{background:#f4f4f5;padding:.8rem;border-radius:6px;overflow:auto}code{background:#f4f4f5;padding:0 .25rem;border-radius:3px}@media(prefers-color-scheme:dark){body{color:#e6e6e6;background:#1c1c1e}pre,code{background:#2c2c2e}}</style></head><body>
+<h1>BOM dosyası nasıl olmalı</h1>
+<p>BOM stok taraması, listedeki parçaları distribütörlerde arar. Dosyada aşağıdakiler beklenir.</p>
+<h2>Dosya</h2>
+<ul>
+<li>Dosya türü: <b>.xlsx, .xlsm, .csv</b> veya <b>.txt</b>. Eski <b>.xls</b> desteklenmez; Excel’de .xlsx olarak kaydedin.</li>
+<li>CSV/TXT ayırıcısı virgül, noktalı virgül ya da sekme olabilir.</li>
+<li>İlk satır <b>başlık satırı</b> olmalı. Excel dosyasında açık (etkin) sayfa okunur.</li>
+<li>Sürükleyip bırakırken dosya en çok 10 MB olabilir; daha büyüğü için dosya yolunu yazın.</li>
+</ul>
+<h2>Sütunlar</h2>
+<ul>
+<li><b>Üretici parça numarası</b> ve/veya <b>Digi-Key numarası</b> sütunlarından en az biri gerekir.</li>
+<li>Kendiliğinden tanınan başlıklar: <code>MPN</code>, <code>Manufacturer Part Number</code>, <code>Üretici No</code>, <code>Part Number</code>; Digi-Key için başlıkta <code>Digi-Key</code> ya da <code>DigiKey</code>.</li>
+<li>Tanınmazsa sütunu penceredeki listelerden siz seçersiniz.</li>
+<li>İki hücresi de boş olan satır atlanır. Diğer sütunlara dokunulmaz.</li>
+</ul>
+<h2>Örnek (CSV)</h2>
+<pre id="example">Designator,Quantity,Manufacturer Part Number,Digi-Key Part Number
+"R1, R2",2,RC0603FR-0710KL,311-10.0KHRCT-ND
+C1,1,CL10B104KB8NNNC,
+U1,1,NE555DR,296-6501-1-ND</pre>
+<h2>Sonuç</h2>
+<ul>
+<li>Özgün dosya değişmez. Sonuç, adı <code>_stock</code> ile biten bir kopyaya yazılır.</li>
+<li>Kopyaya distribütör numarası ve stok sütunları eklenir.</li>
+</ul>
+</body></html>

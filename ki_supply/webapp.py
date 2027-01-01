@@ -345,6 +345,11 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/favicon.ico":                 # sekme simgesi: uygulama simgesi
             with open(os.path.join(os.path.dirname(PAGE), "favicon.ico"), "rb") as f:
                 return self._send(200, f.read(), "image/x-icon")
+        if url.path == "/bom-help":                    # BOM biçimi açıklaması: seçili dilde (yoksa İngilizce)
+            lang = str(core.load_config().get("lang") or "en")
+            lang = lang if lang in ("tr", "en", "de") else "en"
+            with open(os.path.join(os.path.dirname(PAGE), f"bom-help.{lang}.html"), "rb") as f:
+                return self._send(200, f.read(), "text/html; charset=utf-8")
         if url.path == "/api/i18n":
             return self._api(lambda cfg: webdata.translations(core.load_config()))
         if url.path == "/api/settings":

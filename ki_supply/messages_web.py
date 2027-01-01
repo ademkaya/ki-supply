@@ -89,6 +89,7 @@ WEB_ROWS = [
     ("Footprint'i sil", "Delete footprint", "Footprint löschen"),
     ('"{}" footprint\'i silinecek (yedeği: {}).', 'Footprint "{}" will be deleted (backup: {}).', 'Footprint "{}" wird gelöscht (Sicherung: {}).'),
     ("Bu footprint'i kullanan semboller: {}", "Symbols using this footprint: {}", "Symbole, die diesen Footprint verwenden: {}"),
+    ('BOM dosyası nasıl olmalı?', 'What should the BOM file look like?', 'Wie sollte die BOM-Datei aussehen?'),
     ('Asıl (indirilen)', 'Original (downloaded)', 'Original (heruntergeladen)'),
     ('Seç…', 'Choose…', 'Wählen…'),
     ('Klasör penceresi açık…', 'Folder dialog is open…', 'Ordnerdialog ist geöffnet…'),
