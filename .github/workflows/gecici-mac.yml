@@ -1,0 +1,35 @@
+name: gecici-mac
+on:
+  push:
+    branches: [claude/upbeat-bohr-zpvii5]
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, python: "3.12"}
+          - {os: macos-15-intel, python: "3.12"}
+          - {os: macos-26, python: "3.12"}
+          - {os: macos-26, python: "3.14"}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[test]" pytest-timeout
+      - shell: bash
+        run: |
+          rc=0; python -m pytest -rfE -p no:cacheprovider --timeout=90 > out.txt 2>&1 || rc=$?
+          msg=$( (grep -E "^(FAILED|ERROR)|passed|failed|^E |Timeout" out.txt || tail -15 out.txt) | tail -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", substr($0,1,260)}')
+          echo "::notice title=sonuc::exit=$rc%0A$msg"
+          exit $rc
+      - name: arayuz
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/cfg"; KI_SUPPLY_CONFIG_DIR="$RUNNER_TEMP/cfg" BROWSER=true PYTHONUNBUFFERED=1 ki-supply > gui.txt 2>&1 & pid=$!
+          code=000; for i in $(seq 1 30); do url=$(grep -oE 'http://127\.0\.0\.1:[0-9]+/' gui.txt | head -1); [ -n "$url" ] && code=$(curl -s -o /dev/null -w '%{http_code}' "$url") && break; sleep 1; done
+          echo "::notice title=arayuz::HTTP $code"; kill $pid
