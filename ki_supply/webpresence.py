@@ -16,7 +16,7 @@ class Presence:
 
     SLEEP_GAP = 30.0                                   # iki izleme arası bu kadar uzunsa bilgisayar uyumuştur
 
-    def __init__(self, grace=6.0, stale=180.0, clock=time.monotonic):
+    def __init__(self, grace=3.0, stale=180.0, clock=time.monotonic):
         self.grace, self.stale, self.clock = grace, stale, clock
         self.pages = {}                                # sayfa kimliği -> son görülme
         self.ever = False
