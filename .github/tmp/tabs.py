@@ -29,9 +29,9 @@ def exits(p, seconds=30):
 
 results = []
 with sync_playwright() as pw:
-    for name in ("chromium", "firefox", "webkit"):
+    for name in ("firefox",):
         try:
-            for how in ("close-tab", "close-browser", "reload-then-close", "server-killed", "narrow"):
+            for how in ("server-killed",):
                 p, url = start()
                 b = getattr(pw, name).launch()
                 page = b.new_page()
@@ -47,10 +47,16 @@ with sync_playwright() as pw:
                     page.close(run_before_unload=True); r = f"alive after reload={alive}, then {exits(p)}"
                 elif how == "server-killed":
                     p.kill(); p.wait()
-                    try:
-                        page.wait_for_selector("#gone", timeout=60000); r = "page shows closed message"
-                    except Exception:
-                        r = "page did NOT notice"
+                    t, r = time.time(), "page did NOT notice"
+                    while time.time() - t < 60:
+                        if page.is_closed():
+                            r = f"tab closed itself after {time.time() - t:.1f}s"; break
+                        try:
+                            if page.query_selector("#gone"):
+                                r = f"page shows closed message after {time.time() - t:.1f}s"; break
+                            page.wait_for_timeout(200)
+                        except Exception as e:
+                            r = f"tab closed itself after {time.time() - t:.1f}s" if page.is_closed() else f"error {str(e)[:100]}"; break
                 else:
                     bad = []
                     for w in (1366, 900, 800, 640, 480):
