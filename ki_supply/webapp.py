@@ -527,7 +527,7 @@ def _window(server, url=None):
     server.link_browser = webbrowsers.choose("Bağlantılar hangi tarayıcıda açılsın?")
     threading.Thread(target=server.serve_forever, daemon=True).start()
     webview.settings["ALLOW_DOWNLOADS"] = True          # BOM sonucu indirilebilsin
-    webview.create_window("ki-supply", url or server.url, width=1320, height=860, min_size=(900, 600))
+    webview.create_window("Ki-Supply", url or server.url, width=1320, height=860, min_size=(900, 600))
     try:
         webview.start()
     finally:

@@ -20,7 +20,7 @@ def test_window_shows_the_local_page_and_stops_the_server_on_close(env, monkeypa
     monkeypatch.setattr(webbrowsers, "open_url", lambda url: seen.update(browser=url))
     monkeypatch.setattr(webbrowsers, "choose", lambda question="": webbrowsers.DEFAULT)   # soru penceresi açılmaz (ekranda bekler, testi asar)
     webapp.main(["--window"])
-    assert seen["title"] == "ki-supply" and seen["status"] == 200 and "browser" not in seen
+    assert seen["title"] == "Ki-Supply" and seen["status"] == 200 and "browser" not in seen
     assert seen["url"].startswith("http://127.0.0.1:") and fake.settings["ALLOW_DOWNLOADS"] is True
 
 

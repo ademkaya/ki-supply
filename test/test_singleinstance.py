@@ -154,3 +154,9 @@ def test_window_closed_but_server_alive_opens_that_same_server_without_starting_
     finally:
         s.shutdown(); s.server_close()
     assert opened == [s.url] and made == []
+
+
+def test_the_brand_is_written_with_capitals_on_the_page():
+    from pathlib import Path
+    page = (Path(webinstance.__file__).parent / "web" / "index.html").read_text(encoding="utf-8")
+    assert "<b>Ki-Supply</b>" in page and "<b>ki-supply</b>" not in page and webinstance.TITLE.startswith("Ki-Supply ")

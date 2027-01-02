@@ -9,7 +9,7 @@ import urllib.request
 from . import core
 
 FILE = "calisan.json"
-TITLE = "ki-supply – KiCad part adder"        # sekme başlığı: tarayıcı penceresinin başlığında aranır (VS Code gibi başka pencerelerden ayırt edilir)
+TITLE = "Ki-Supply – KiCad part adder"        # sekme başlığı: tarayıcı penceresinin başlığında aranır (VS Code gibi başka pencerelerden ayırt edilir)
 BROWSER_CLASSES = ("Chrome_WidgetWin_1", "MozillaWindowClass")      # Chrome, Edge, Opera, Brave / Firefox
 
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ki-supply – KiCad part adder</title>
+<title>Ki-Supply – KiCad part adder</title>
 <link rel="icon" href="/favicon.ico" type="image/x-icon">
 <style>
 :root{--bg:#f4f5f7;--panel:#fff;--line:#e1e4e9;--text:#1b1f27;--mute:#6b7280;--accent:#0b62c4;--soft:#e8f1fc;--ok:#17803d;--bad:#c0362c;--warn:#fff6db;--paper:#fffef9}
@@ -111,7 +111,7 @@ dialog pre{height:auto;max-height:50vh}dialog .row{display:flex;gap:8px;justify-
 </style>
 </head>
 <body>
-<header><img src="/favicon.ico" alt="" width="24" height="24" style="margin-right:8px;vertical-align:middle"><b>ki-supply</b><span class="spacer"></span><button id="settings" class="icon" title="Ayarlar" aria-label="Ayarlar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="6.5"/></svg></button><button id="theme" class="icon" title="Koyu tema" aria-label="Koyu tema"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></g></svg></button></header>
+<header><img src="/favicon.ico" alt="" width="24" height="24" style="margin-right:8px;vertical-align:middle"><b>Ki-Supply</b><span class="spacer"></span><button id="settings" class="icon" title="Ayarlar" aria-label="Ayarlar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="6.5"/></svg></button><button id="theme" class="icon" title="Koyu tema" aria-label="Koyu tema"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></g></svg></button></header>
 <main>
   <section><h3 id="libname">Kütüphane</h3><input id="filter" placeholder="Listede süz…">
     <div class="ops"><fieldset><legend>Kütüphane</legend><button type="button" data-lib="validate">Denetle</button><button type="button" data-lib="backups">Yedekten geri yükle</button></fieldset><fieldset><legend>Toplu güncelleme</legend><button type="button" data-lib="updateall">Eksik bilgileri tamamla</button></fieldset></div><ul id="tree"></ul></section>
@@ -222,8 +222,8 @@ function serverGone() {
   const note = document.createElement("div");
   note.id = "gone";
   note.style.cssText = "position:fixed;left:0;right:0;top:40%;text-align:center;font:18px sans-serif;color:#222;background:#fffd;padding:1em;z-index:99999";
-  note.textContent = tr ? "ki-supply kapandı. Bu sekmeyi kapatabilirsin; programı yeniden başlatınca yeni bir sekme açılır." :
-                          "ki-supply has closed. You can close this tab; starting the program again opens a new one.";
+  note.textContent = tr ? "Ki-Supply kapandı. Bu sekmeyi kapatabilirsin; programı yeniden başlatınca yeni bir sekme açılır." :
+                          "Ki-Supply has closed. You can close this tab; starting the program again opens a new one.";
   document.documentElement.appendChild(note);
 }
 async function holdOpen() {                        // sunucuyla açık duran bağlantı: biri kapanınca öteki hemen anlar
