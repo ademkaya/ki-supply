@@ -1,0 +1,20 @@
+name: gecici-tarayici
+on:
+  push:
+    branches: [claude/upbeat-bohr-zpvii5]
+jobs:
+  tabs:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e . playwright
+      - run: python -m playwright install --with-deps chromium firefox webkit
+      - run: python .github/tmp/tabs.py
